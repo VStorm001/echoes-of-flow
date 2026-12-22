@@ -2,202 +2,177 @@
   "use strict";
 
   // ---------------------------------------------------------------------------
-  // 1. 常數與真實情境資料（無雞湯、無假分數）
+  // 1. 常數、兩組真實主題包、原理卡（短、客觀、無雞湯）
   // ---------------------------------------------------------------------------
-  const SAVE_KEY = "perma_field_lab_v1";
+  const SAVE_KEY = "perma_field_lab_v4";
   const BACKUP_KEY = "perma_field_lab_corrupt_backup";
-  const SCHEMA_VERSION = 1;
+  const SCHEMA_VERSION = 4;
   const MAX_CODE_LEN = 480;
   const MAX_PEER_CARDS = 20;
+  const PEER_PREFIX = "perma-lab-";
 
   const DAYS = [
-    { key: "p", code: "P", num: "01", short: "正向情緒", en: "POSITIVE EMOTION", title: "三件好事與負向偏誤" },
-    { key: "e", code: "E", num: "02", short: "投入心流", en: "ENGAGEMENT / FLOW", title: "心流通道調節台" },
-    { key: "r", code: "R", num: "03", short: "正向關係", en: "RELATIONSHIPS / ACR", title: "積極建構式回應實驗" },
-    { key: "m", code: "M", num: "04", short: "意義取捨", en: "MEANING / VALUES", title: "精力與價值對齊表" },
-    { key: "a", code: "A", num: "05", short: "WOOP 成就", en: "ACCOMPLISHMENT", title: "WOOP 行動拆解台" }
+    { key: "p", code: "P", num: "01", short: "快篩歸因" },
+    { key: "e", code: "E", num: "02", short: "即時心流" },
+    { key: "r", code: "R", num: "03", short: "對話分支" },
+    { key: "m", code: "M", num: "04", short: "價值取捨" },
+    { key: "a", code: "A", num: "05", short: "阻礙演練" }
   ];
 
   const PRINCIPLES = {
     p: {
-      title: "正向情緒｜Martin Seligman「三件好事」& 負向偏誤",
-      body: "大腦天生容易放大 1 件挫折而忽略其他正常發生的事。區分「短暫麻痺」與「具體好事」，再補上發生的原因，能讓注意力累積真實的掌控感與被支持證據。",
-      try: "今晚睡前寫下 3 件具體小事，並在每件後面補一句「這件事為什麼會發生」。"
+      title: "Martin Seligman「三件好事」& 情緒持續性",
+      body: "不評論哪種紓壓比較高尚；研究真正區分的是「短暫感官刺激」與「可重複、具掌控感或關係支持的正向細節」。多問一句『為什麼會發生』能降低負向偏誤。",
+      try: "睡前記下 1 件具體小事，並補上它發生的具體原因。"
     },
     e: {
-      title: "投入心流｜Mihaly Csikszentmihalyi「心流通道」",
-      body: "挑戰遠高於能力會焦慮，遠低於能力會無聊；把任務切到略高於目前能力（通道內），並保護不被非緊急訊息切斷的時段，才進得了專注狀態。",
-      try: "明天碰到想拖延的大任務時，先把它縮小成「15 分鐘內能完成」的第一步，並關掉非緊急群組通知。"
+      title: "Mihaly Csikszentmihalyi「心流通道」",
+      body: "挑戰遠高於能力會焦慮，遠低於能力會無聊。維持在 |挑戰−能力| ≤ 1，並把『真急件』和『假急件』分開處理，就能延長連續專注秒數。",
+      try: "下次拖延時先把第一步縮到 15 分鐘內完成，並關掉非緊急群組。"
     },
     r: {
-      title: "正向關係｜Shelly Gable「積極建構式回應 (ACR)」",
-      body: "研究發現：你在對方好事發生時的回應，比難過時安慰更能預測關係是否長久。澆冷水、轉移話題或只說「不錯喔」，都會讓對方慢慢不想分享。",
-      try: "下次朋友或組員分享好消息時，先呼應他的情緒，再問一個具體細節（例如「當下最讓你意外的是什麼？」）。"
+      title: "Shelly Gable「積極建構式回應 (ACR)」",
+      body: "每種回應沒有絕對對錯，但會產生不同走向：積極建構（呼應情緒＋問細節）最能打開下一輪對話；潑冷水或轉移話題往往會讓對方提早收話。",
+      try: "對方報喜時，先問一個具體問題，暫時別急著給建議。"
     },
     m: {
-      title: "意義｜價值一致行動（Values Alignment）",
-      body: "很多疲憊不是因為事做太多，而是有限的精力花在「符合他人期待、卻跟自己在乎的事毫無關聯」的消耗上。",
-      try: "這週挑 1 件對你重要或對他人有具體幫助的事（30 分鐘即可），先卡進行事曆，而不是等忙完再說。"
+      title: "個人價值一致率（Values Alignment）",
+      body: "系統不替你決定什麼有意義，而是計算『你的精力實際花了幾成在你自己選的 2 個價值上』。高度消耗卻零對齊，才是多數倦怠的來源。",
+      try: "這週先在行事曆留 30 分鐘給自己選的價值，而不是等忙完再說。"
     },
     a: {
-      title: "成就｜Gabrielle Oettingen「WOOP 與 If-Then 計畫」",
-      body: "單純靠正向幻想（「我一定做得到」）反而容易讓大腦提早放鬆；先把會讓你放棄的內在阻礙說出來，配上一句「如果…我就先做…」，行動執行率明顯更高。",
-      try: "把剛產生的行動卡複製到備忘錄，本週只要遇到那個阻礙就照著做最小動作一次。"
+      title: "Gabrielle Oettingen「WOOP 與 If-Then」",
+      body: "比起空泛打氣，事先講出內在阻礙並綁定『如果…我就先做…』，實戰面對誘惑時更容易啟動第一步。",
+      try: "把剛演練過的 If-Then 計畫存進手機備忘錄，本週試用一次。"
     }
   };
 
-  // Day 01 — P：真實週一事件清單
-  const P_EVENTS = [
-    { id: "p1", text: "中午便利商店排隊時，前面的同學主動幫我扶住門，還笑了笑。", type: "good", why: "這是真實發生的微小善意，會帶來連結與平靜感。", causes: [
-      { label: "算我今天運氣比較好", note: "外在隨機歸因，較難累積掌控感。" },
-      { label: "人與人之間原本就有善意，我也剛好沒急著低頭滑手機", note: "具體且可重複觀察，能強化對環境的安全感。" },
-      { label: "沒什麼特別，很快就會忘記", note: "忽略掉正向細節，正是負向偏誤的運作方式。" }
-    ], bestCause: 1 },
-    { id: "p2", text: "晚上腦中一直重播「這裡邏輯完全不行」那句退件評語，重播了 20 分鐘。", type: "rumination", why: "這是「反芻思考」：沒有產生新的修改方案，只會重複消耗情緒。" },
-    { id: "p3", text: "滑了 45 分鐘短影音，暫時忘記被退件的煩躁。", type: "numbing", why: "這是短暫分心／逃避，滑完往往更累，不會累積正向情緒。" },
-    { id: "p4", text: "雖然報告被退，但我提前 3 天送出，現在還有充足時間可以改。", type: "good", why: "從挫折中看見「自己其實做對了什麼」，屬於具體的資源與餘裕。", causes: [
-      { label: "剛好這次主管／老師比較晚才看", note: "把功勞完全推給運氣，忽略了你的時間規劃。" },
-      { label: "我提前開始準備，才留住了修改的緩衝時間", note: "具體連回自己的行動，能建立真正的效能感。" },
-      { label: "還是很爛，提前也沒什麼用", note: "全有或全無的負向過濾，蓋掉了實際存在的優勢。" }
-    ], bestCause: 1 },
-    { id: "p5", text: "被退件後鬱悶，立刻買了大杯全糖手搖配炸物壓驚。", type: "numbing", why: "感官刺激來得快去得也快，屬於短期愉悅而非持續的平靜或感謝。" },
-    { id: "p6", text: "我鼓起勇氣私訊組員／同事問：「能幫我看 5 分鐘大綱嗎？」他立刻答應了。", type: "good", why: "同時包含了「自己主動求助」與「獲得具體回應」，是很扎實的正向事件。", causes: [
-      { label: "因為他剛好很閒沒事做", note: "低估了自己的溝通與平常累積的信任。" },
-      { label: "我願意開口且講清楚需要幫忙什麼，加上平常有互助關係", note: "看清「自己的行動 + 關係支持」兩股真實力量。" },
-      { label: "下次不好意思再麻煩人家了", note: "把一次成功的合作解讀成虧欠，反而減少未來連結。" }
-    ], bestCause: 1 },
-    { id: "p7", text: "一直在想同組某位成員上次會議都沒發言，心裡越想越氣。", type: "rumination", why: "反覆揣測他人的意圖而不確認事實，只會提高壓力與疏離感。" }
-  ];
-
-  // Day 02 — E：真實心流干擾情境
-  const E_INTERRUPTS = [
-    { id: "i1", src: "LINE 群組", msg: "同學／同事群：「欸晚餐要不要吃新開的牛肉麵？」", urgent: false,
-      deferFeedback: "判斷正確。吃飯可以等這段 25 分鐘專注結束再回，保住了心流連續性。",
-      handleFeedback: "中斷了專注。研究顯示被非緊急訊息打斷後，通常需要十幾分鐘才能回到原本深度。" },
-    { id: "i2", src: "購物 APP 推播", msg: "「限時 2 小時！免運券即將到期」", urgent: false,
-      deferFeedback: "判斷正確。這類推播專為打斷注意力設計，先略過不影響任何實際重要目標。",
-      handleFeedback: "注意被搶走了。就算沒買東西，心流也已經被迫重新暖機。" },
-    { id: "i3", src: "主管／組長急訊", msg: "「剛確認明天簡報提早到 9:00，你那段先傳我存檔。」", urgent: true,
-      deferFeedback: "這則真的有急迫期限！忽略真實急件反而會製造更大的後續焦慮，適合花 2 分鐘處理後再回工作。",
-      handleFeedback: "判斷合理。專注不是硬撐不理世界，而是把「真緊急」與「假緊急」分開處理。" }
-  ];
-
-  // Day 03 — R：Shelly Gable ACR 四象限
-  const ACR_SCENARIOS = [
-    {
-      id: "r1",
-      from: "好友（剛傳訊息）",
-      msg: "「我剛剛收到那間超想去的實習／公司二面通知了！超緊張但真的好開心！」",
-      options: [
-        { style: "AC", label: "積極建構 (ACR)", text: "「太棒了吧！！你前面改履歷改這麼久真的有回報，通知上說二面要考什麼？」",
-          reply: "對方覺得喜悅被看見，很樂意繼續跟你分享細節與感受。", why: "同時做到「呼應情緒」＋「追問具體細節」，真正拉近關係。" },
-        { style: "PC", label: "被動建構", text: "「不錯喔，恭喜你，加油！」",
-          reply: "對方回了一個貼圖「謝謝～」，話題就停住了。", why: "雖然有肯定，但少了熱情與延伸，對方感受不到你想一起開心。" },
-        { style: "AD", label: "積極破壞", text: "「二面超硬的耶，而且聽說他們加班很兇，你英文口說準備好了嗎？」",
-          reply: "對方原本的興奮瞬間冷掉：「嗯…也是啦，我再想想。」", why: "把好消息立刻拉回風險與缺點，長期會讓對方不敢再跟你分享好消息。" },
-        { style: "PD", label: "被動破壞", text: "「讚喔！對了你下週有空嗎？我最近遇到一個超煩的報告。」",
-          reply: "對方默默把自己的開心收回去，轉而陪你處理你的事。", why: "直接轉移焦點回到自己身上，讓對方感覺他的消息不重要。" }
-      ]
+  const PACKS = {
+    campus: {
+      id: "campus",
+      name: "期末專題週",
+      day1Intro: "週一晚：專題初稿被退回修改。滑動或按鈕分類 5 則事件：左＝『短暫刺激／反芻』、右＝『可持續的正向資源』。",
+      pCards: [
+        { id: "c1", text: "滑短影音 40 分鐘暫時忘記報告壓力", sustain: false, note: "短暫轉移注意，結束後壓力仍在。" },
+        { id: "c2", text: "提前 3 天送出，現在還有時間重修", sustain: true, note: "具體的時間規劃優勢，能延續掌控感。", causeBest: "自己的提前安排留出了緩衝", causeOpts: ["剛好這次助教晚看", "自己的提前安排留出了緩衝", "其實也沒什麼用"] },
+        { id: "c3", text: "腦中重複播報『這段邏輯太爛』20 分鐘", sustain: false, note: "反芻不會產出修正方案，只會拉高壓力。" },
+        { id: "c4", text: "私訊組員請他看 5 分鐘大綱，他立刻回 OK", sustain: true, note: "同時包含主動求助與真實關係支持。", causeBest: "主動開口並說清楚需要什麼幫忙", causeOpts: ["他今天剛好很閒", "主動開口並說清楚需要什麼幫忙", "下次不想再欠人情"] },
+        { id: "c5", text: "買了大杯手搖加鹹酥雞壓驚", sustain: false, note: "即時愉悅感退得快，較難建立長期情緒穩定。" }
+      ],
+      eTaskName: "專題資料重整",
+      rChat: {
+        from: "組員小陳",
+        open: "「我把最難的那張數據圖做出來了，剛試跑簡報超順！」",
+        r1: [
+          { style: "AC", label: "積極建構", text: "「太猛了吧！你卡兩天那段怎麼突然打通的？」", temp: +25, next: "「我換成比較直覺的長條疊加！欸，那你那邊的結論要不要我順便幫你對一下格式？」", alive: true },
+          { style: "PC", label: "被動建構", text: "「不錯喔，辛苦啦。」", temp: +5, next: "「嗯嗯，謝啦。那剩下你那邊 OK 了嗎？」", alive: true },
+          { style: "AD", label: "積極破壞", text: "「可是老師不是最挑字太多嗎？這張感覺會被問爆。」", temp: -30, next: "「……好吧，那你再改吧。」（對話提早結束）", alive: false },
+          { style: "PD", label: "被動破壞", text: "「讚，對了你明天午餐要吃學餐嗎？」", temp: -18, next: "「還沒決定，先去忙了。」（對話冷掉）", alive: false }
+        ],
+        r2: [
+          { style: "AC", label: "積極建構", text: "「好啊超感謝！那我們晚上對 10 分鐘，順便把你那張也排在開場重點。」", temp: +20, outcome: "對話深度拉滿，組員主動加入協助你的段落。" },
+          { style: "PC", label: "被動建構", text: "「好，晚點我再傳給你。」", temp: +5, outcome: "維持基本合作，但沒有更進一步交流。" },
+          { style: "AD", label: "積極破壞", text: "「不用啦，你先把自己的結論補完就好。」", temp: -20, outcome: "好意被擋回，組員轉回各做各的。" }
+        ]
+      },
+      mBoundary: {
+        msg: "另一組的朋友密你：「我們這組缺人，今晚能幫我做 4 頁排版嗎？（耗 3 點精力）」",
+        opts: [
+          { id: "accept", label: "硬接下來（精力 −3，信任 +8，壓力 +10）", energy: -3, trust: 8, stress: 10, note: "維持了友情，但擠壓到你自己真正重要的事。" },
+          { id: "negotiate", label: "協商界線：給你模板、明天自己填（精力 −1，信任 +5，壓力 +0）", energy: -1, trust: 5, stress: 0, note: "兼顧善意與自我負荷，是最可持續的界線方式。" },
+          { id: "decline", label: "直接拒絕：這週我真的排滿了（精力 +0，信任 −3，壓力 −5）", energy: 0, trust: -3, stress: -5, note: "守住時間，但短期對方可能有點失落。" }
+        ]
+      }
     },
-    {
-      id: "r2",
-      from: "組員／同事",
-      msg: "「我熬夜弄的那張資料圖表，剛剛開會被稱讚一眼就能看懂了！」",
-      options: [
-        { style: "AD", label: "積極破壞", text: "「圖好看但後面結論字還是太多了吧，下次早點發給我看。」",
-          reply: "對方覺得付出完全沒被承認：「好喔，下次會改。」", why: "即使建議本身有道理，挑在對方剛被肯定的當下潑冷水，會重傷投入感。" },
-        { style: "PD", label: "被動破壞", text: "「喔喔，是說這週會議紀錄輪誰寫？」",
-          reply: "對方只回了「好像是小明」，剛才的成就感瞬間歸零。", why: "完全跳過對方的分享，錯失了強化團隊信任的機會。" },
-        { style: "AC", label: "積極建構 (ACR)", text: "「真的嗎！那張配色跟排版超清晰，你怎麼想到用那個角度去切的？」",
-          reply: "對方很興奮地分享自己的做法，團隊默契與意願明顯提高。", why: "具體肯定努力＋好奇他的思考，是最有效的正向關係投資。" },
-        { style: "PC", label: "被動建構", text: "「哈哈不錯耶，辛苦啦。」",
-          reply: "對方簡單回「不會」，沒有繼續討論。", why: "友善但缺乏具體細節與好奇心，屬於「安全但平淡」的回應。" }
-      ]
-    },
-    {
-      id: "r3",
-      from: "室友／朋友（分享挫折）",
-      msg: "「我今天試著去講自己的想法，結果被一句『先照舊做』打回來，有點挫折。」",
-      options: [
-        { style: "PD", label: "被動破壞", text: "「職場／學校本來就這樣啦，別想太多，吃宵夜嗎？」",
-          reply: "對方笑了笑說算了，但知道自己沒被真的聽見。", why: "太快跳過情緒轉移話題，容易讓對方覺得「講了也沒用」。" },
-        { style: "AC", label: "積極建構／同理", text: "「你願意主動提其實已經很不容易，被那句話擋回來肯定超悶。你想先吐槽一下，還是聊聊怎麼改比較有機會？」",
-          reply: "對方明顯放鬆下來：「謝謝，我其實只是需要有人聽我講完。」", why: "先接住感受＋尊重對方需要（傾聽或討論），而不是急著下指導棋。" },
-        { style: "AD", label: "積極破壞", text: "「一定是你表達太弱或沒準備數據，早跟你說要先做簡報。」",
-          reply: "對方防衛心立刻起來：「我已經有講重點了…」", why: "在對方受挫時馬上指責，只會加重無力感與距離。" },
-        { style: "PC", label: "被動建構", text: "「拍拍，加油喔。」",
-          reply: "對方回「嗯，謝謝」，還是自己消化。", why: "有表達善意但太泛，缺乏真正聽見處境的具體連結。" }
-      ]
+    work: {
+      id: "work",
+      name: "職場提案週",
+      day1Intro: "週一晚：客戶臨時退回提案方向。分類 5 則事件：左＝『短暫刺激／反芻』、右＝『可持續的正向資源』。",
+      pCards: [
+        { id: "w1", text: "一直重看會議紀錄裡那句『不夠亮眼』", sustain: false, note: "重複反芻只增加焦慮，沒有產生新提案。" },
+        { id: "w2", text: "同事私訊說『上版架構其實很穩，只差開場』", sustain: true, note: "具體的同儕回饋，幫助你看清哪些部分值得保留。", causeBest: "平常有建立坦誠協作的習慣", causeOpts: ["他只是客套安慰我", "平常有建立坦誠協作的習慣", "沒什麼特別意義"] },
+        { id: "w3", text: "邊追劇邊滑網拍 1 小時麻痺腦袋", sustain: false, note: "短暫逃避感官刺激，隔天早上疲憊依然存在。" },
+        { id: "w4", text: "趁記憶清楚花 10 分鐘把客戶真正要的 2 點記下來", sustain: true, note: "把模糊挫折轉成明確需求，直接降低失控感。", causeBest: "主動把情緒轉成可處理的具體資訊", causeOpts: ["剛好今天提早散會", "主動把情緒轉成可處理的具體資訊", "只是白費工夫"] },
+        { id: "w5", text: "立刻喝兩杯冰美式硬撐到半夜亂改一通", sustain: false, note: "高強度消耗精力，容易讓隔天進入焦慮過載。" }
+      ],
+      eTaskName: "客戶簡報改版",
+      rChat: {
+        from: "同事阿琳",
+        open: "「我剛剛拿你提的數據角度去試問主管，她居然點頭說可以往這走！」",
+        r1: [
+          { style: "AC", label: "積極建構", text: "「真的嗎！你是怎麼切入那個例子的？太強了！」", temp: +25, next: "「我就先放一張失敗成本對比！欸，這塊要不要一起署名上去報告？」", alive: true },
+          { style: "PC", label: "被動建構", text: "「讚耶，不錯喔。」", temp: +5, next: "「嗯嗯，明天開會前我再整理。」", alive: true },
+          { style: "AD", label: "積極破壞", text: "「她每次前面都說可以，後面還不是會全部翻盤。」", temp: -30, next: "「……也是啦，那我先不弄了。」（對話提早結束）", alive: false },
+          { style: "PD", label: "被動破壞", text: "「好喔，對了我們下午團購飲料嗎？」", temp: -18, next: "「都可以，我先回信。」（對話冷掉）", alive: false }
+        ],
+        r2: [
+          { style: "AC", label: "積極建構", text: "「好啊！我整理數據來源，你帶故事線，這樣最有力。」", temp: +20, outcome: "成功促成實質協作，雙方對專案更有投入感。" },
+          { style: "PC", label: "被動建構", text: "「你掛名就好啦，我沒差。」", temp: +2, outcome: "關係平穩，但錯過了共同建立成就的機會。" },
+          { style: "AD", label: "積極破壞", text: "「先別高興太早，細節還一大堆。」", temp: -20, outcome: "合作熱情下降，回到各自防備。" }
+        ]
+      },
+      mBoundary: {
+        msg: "別部門臨時丟來一份非你份內的表格：「明天中午前幫我補一下？（耗 3 點精力）」",
+        opts: [
+          { id: "accept", label: "硬接下來（精力 −3，信任 +8，壓力 +10）", energy: -3, trust: 8, stress: 10, note: "對方很感謝，但你晚上的核心任務會被擠壓。" },
+          { id: "negotiate", label: "協商界線：給我欄位說明、排週五處理（精力 −1，信任 +5，壓力 +0）", energy: -1, trust: 5, stress: 0, note: "保留協助意願，同時說清楚你的合理優先順序。" },
+          { id: "decline", label: "直接拒絕：這不在我本週排程內（精力 +0，信任 −3，壓力 −5）", energy: 0, trust: -3, stress: -5, note: "守住精力，但短期合作熱度可能稍微降溫。" }
+        ]
+      }
     }
+  };
+
+  const E_INTERRUPTS = [
+    { src: "群組推播", msg: "「晚上要吃拉麵還是滷味？」", urgent: false },
+    { src: "購物通知", msg: "「限時 2 小時！免運券快到期」", urgent: false },
+    { src: "急件確認", msg: "「明天會議提早半小時，先傳簡報！」", urgent: true },
+    { src: "社群紅點", msg: "「有 3 個人讚了你的限時動態」", urgent: false }
   ];
 
-  // Day 04 — M：價值與有限精力配置
   const M_VALUES = [
     { id: "growth", label: "深度學習" },
     { id: "bond", label: "陪伴關係" },
     { id: "contrib", label: "實際貢獻" },
     { id: "health", label: "照顧健康" },
-    { id: "craft", label: "完成品質" }
+    { id: "craft", label: "作品品質" }
   ];
 
   const M_TASKS = [
-    { id: "t1", text: "整理半頁重點，幫剛加入的學弟妹／新人少踩一個雷", cost: 3, values: ["contrib", "bond"], kind: "高意義" },
-    { id: "t2", text: "硬撐參加其實不想去、只為了刷存在感的聚會", cost: 3, values: [], kind: "社會消耗" },
-    { id: "t3", text: "關掉通知 40 分鐘，把拖了兩天的關鍵段落徹底做好", cost: 3, values: ["craft", "growth"], kind: "高意義" },
-    { id: "t4", text: "陪家人或好友專心吃一頓飯（手機放包包不看）", cost: 2, values: ["bond"], kind: "高意義" },
-    { id: "t5", text: "焦慮地每 5 分鐘重刷群組和信箱，怕漏看別人的訊息", cost: 2, values: [], kind: "焦慮消耗" },
-    { id: "t6", text: "去散步／運動 30 分鐘，讓身體從一整天緊繃中鬆開", cost: 2, values: ["health"], kind: "高意義" },
-    { id: "t7", text: "花 30 分鐘寫一頁學習筆記或拆解今天卡住的技術概念", cost: 2, values: ["growth", "craft"], kind: "高意義" }
+    { id: "t1", text: "整理重點筆記，幫夥伴／新人少踩一個雷", cost: 3, values: ["contrib", "bond"] },
+    { id: "t2", text: "出席一場其實有點期待的交流聚餐", cost: 3, values: ["bond", "contrib"] },
+    { id: "t3", text: "關通知 40 分鐘，把最關鍵的段落修乾淨", cost: 3, values: ["craft", "growth"] },
+    { id: "t4", text: "不滑手機陪家人或好友專心吃一頓飯", cost: 2, values: ["bond"] },
+    { id: "t5", text: "每 5 分鐘焦慮重刷信箱和群組怕漏訊", cost: 2, values: [] },
+    { id: "t6", text: "去散步／運動 30 分鐘鬆開緊繃", cost: 2, values: ["health"] },
+    { id: "t7", text: "學 25 分鐘一直想補的新技能", cost: 2, values: ["growth", "craft"] }
   ];
 
-  // Day 05 — A：WOOP 真實範本
   const WOOP_TEMPLATES = [
-    {
-      name: "提前完成報告／專題",
-      wish: "這週五前完成報告初稿，不用週日半夜硬撐熬夜",
-      outcome: "週末能真的休息，而且有餘裕檢查內容與排版",
-      obstacle: "一打開空白文件覺得太大，就先去滑手機或整理桌面逃避",
-      plan: "如果我打開文件想切去看手機，我就先關閉分頁，只寫出 3 個小標題。"
-    },
-    {
-      name: "養成運動／早睡習慣",
-      wish: "這週至少運動 3 次，每次 20 分鐘以上",
-      outcome: "白天的精神比較穩，晚上也比較不會一直滑手機睡不著",
-      obstacle: "下班／下課回家太累，一坐上床就覺得「明天再說」",
-      plan: "如果我一回家就想躺床，我就先把球鞋放到門口，只換衣服去樓下走 5 分鐘。"
-    },
-    {
-      name: "固定學英文／考證照",
-      wish: "這週連續 5 天、每天專注讀 25 分鐘英文或考科",
-      outcome: "累積穩定的進度，不會每次想到期限就一陣焦慮",
-      obstacle: "覺得「只讀 25 分鐘沒用」或擔心一開始做不好就乾脆不動",
-      plan: "如果我覺得今天讀不下 25 分鐘，我就先翻開題本做 3 題，允許自己停在那裡。"
-    }
+    { name: "報告不熬夜", wish: "週五前完成初稿", outcome: "週末能真正休息", obstacle: "打開空白頁覺得太大就先滑手機", plan: "如果打開文件想滑手機，我就先寫 3 個小標題。" },
+    { name: "規律運動", wish: "本週運動 3 次各 20 分鐘", outcome: "白天精神較穩、更好睡", obstacle: "回家太累只想躺床", plan: "如果一回家想躺床，我就先換球鞋去樓下走 5 分鐘。" },
+    { name: "固定學英文", wish: "連續 5 天每天讀 25 分鐘", outcome: "不再臨考焦慮", obstacle: "覺得讀 25 分鐘沒用就放棄", plan: "如果不想讀滿 25 分鐘，我就先做 3 題停下來也可以。" }
   ];
 
   // ---------------------------------------------------------------------------
-  // 2. 狀態管理與容錯
+  // 2. 狀態管理與存檔容錯
   // ---------------------------------------------------------------------------
-  function defaultState() {
+  function defaultState(packId = "campus") {
     return {
       v: SCHEMA_VERSION,
       theme: "light",
-      mode: "solo",       // "solo" | "duo"
-      duoPlayers: ["旅人 A", "旅人 B"],
+      soundOn: true,
+      mode: "solo", // "solo" | "duo" | "room"
+      packId,
+      players: ["旅人 A", "旅人 B"],
       activeDay: 0,
       done: { p: false, e: false, r: false, m: false, a: false },
-      p: { picked: [], causes: {}, submitted: false, goodHits: 0, causeHits: 0 },
-      e: { taskIdx: 0, skill: 5, challenge: 2, flowHits: 0, interruptIdx: 0, intHits: 0, intDone: [], finished: false },
-      r: { answers: {}, idx: 0, finished: false },
-      m: { values: [], tasks: [], submitted: false, alignPct: 0, used: 0 },
-      a: { wish: "", outcome: "", obstacle: "", plan: "", generated: false },
-      duo: {
-        // 雙人討論暫存（只在 Day 01, Day 03, Day 04 提供盲答揭曉）
-        turn: 0, // 0 = A, 1 = B, 2 = reveal
-        p: { a: [], b: [] },
-        r: { a: {}, b: {} },
-        m: { a: [], b: [] }
-      },
+      week: { stress: 40, focus: 50, trust: 50, energy: 10 },
+      choicesLog: [],
+      p: { idx: 0, right: [], left: [], causes: {}, causeStep: false, hits: 0, causeHits: 0, done: false },
+      e: { running: false, finished: false, timeLeft: 20, skill: 5, challenge: 5, flowSec: 0, totalSec: 20, intOk: 0, intTotal: 0, bestFlowSec: 0 },
+      r: { turn: 0, temp: 50, log: [], ended: false, styleUsed: [], realEvent: "", realReply: "", realRating: 0, phase: "npc" },
+      m: { values: [], tasks: [], boundaryChoice: null, submitted: false, alignPct: 0, maxEnergy: 10 },
+      a: { wish: "", outcome: "", obstacle: "", plan: "", drillDone: false, drillDefended: 0, drillTotal: 0 },
       peerCards: []
     };
   }
@@ -213,22 +188,22 @@
       const parsed = JSON.parse(raw);
       if (!parsed || parsed.v !== SCHEMA_VERSION) throw new Error("存檔版本不相容");
       hasSave = true;
-      const base = defaultState();
+      const base = defaultState(parsed.packId && PACKS[parsed.packId] ? parsed.packId : "campus");
       return {
         ...base,
         ...parsed,
         done: { ...base.done, ...(parsed.done || {}) },
+        week: { ...base.week, ...(parsed.week || {}) },
         p: { ...base.p, ...(parsed.p || {}) },
-        e: { ...base.e, ...(parsed.e || {}) },
+        e: { ...base.e, ...(parsed.e || {}), running: false },
         r: { ...base.r, ...(parsed.r || {}) },
         m: { ...base.m, ...(parsed.m || {}) },
         a: { ...base.a, ...(parsed.a || {}) },
-        duo: { ...base.duo, ...(parsed.duo || {}) },
         peerCards: Array.isArray(parsed.peerCards) ? parsed.peerCards.slice(0, MAX_PEER_CARDS) : []
       };
     } catch (err) {
       try { localStorage.setItem(BACKUP_KEY, raw.slice(0, 4000)); } catch {}
-      corruptMsg = `偵測到舊版或異常紀錄，已自動備份原內容並重新初始化（${err.message}）。`;
+      corruptMsg = `偵測到舊版或異常存檔，已自動備份原字串並重新初始化（${err.message}）。`;
       return defaultState();
     }
   }
@@ -238,11 +213,86 @@
   }
 
   let state = loadState();
-  let lastEFeedback = "";
-  let lastRFeedback = null;
+  let activeTimers = [];
+  let flowRuntime = null;
+  let drillRuntime = null;
+
+  // WebRTC PeerJS state
+  let peerObj = null;
+  let peerConn = null;
+  let roomCode = "";
+  let roomRole = ""; // "host" | "guest" | ""
+  let roomConnected = false;
+  let roomStatus = "尚未建立連線（若所在網路限制 WebRTC，可隨時改用「02 同機雙人」或「分享碼」）。";
+
+  function stopTimers() {
+    for (const id of activeTimers) {
+      clearInterval(id);
+      clearTimeout(id);
+    }
+    activeTimers = [];
+    flowRuntime = null;
+    drillRuntime = null;
+  }
+
+  function trackInterval(fn, ms) {
+    const id = setInterval(fn, ms);
+    activeTimers.push(id);
+    return id;
+  }
 
   // ---------------------------------------------------------------------------
-  // 3. 通用工具
+  // 3. 機械短音效 (Web Audio) & 觸覺微震動
+  // ---------------------------------------------------------------------------
+  let audioCtx = null;
+
+  function getAudio() {
+    if (!state.soundOn) return null;
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+      return audioCtx;
+    } catch { return null; }
+  }
+
+  function sfx(kind) {
+    try {
+      if (navigator.vibrate && (kind === "good" || kind === "shield" || kind === "alert" || kind === "clear")) {
+        navigator.vibrate(kind === "alert" ? [15, 25, 15] : 12);
+      }
+    } catch {}
+    const ctx = getAudio();
+    if (!ctx) return;
+    const play = (freq, dur, type = "square", gain = 0.035, delay = 0) => {
+      try {
+        const now = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.exponentialRampToValueAtTime(gain, now + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur + 0.02);
+      } catch {}
+    };
+    if (kind === "click") play(320, 0.045, "triangle", 0.03);
+    else if (kind === "good") { play(523, 0.07, "triangle", 0.04); play(659, 0.09, "triangle", 0.04, 0.05); }
+    else if (kind === "alert") play(210, 0.11, "square", 0.028);
+    else if (kind === "cold") play(180, 0.16, "triangle", 0.04);
+    else if (kind === "shield") play(740, 0.08, "triangle", 0.045);
+    else if (kind === "clear") { play(440, 0.1, "triangle", 0.04); play(554, 0.12, "triangle", 0.04, 0.06); play(659, 0.2, "triangle", 0.04, 0.12); }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. 通用工具
   // ---------------------------------------------------------------------------
   function escapeHtml(str) {
     return String(str)
@@ -253,19 +303,27 @@
       .replace(/'/g, "&#39;");
   }
 
+  function clamp(v, lo, hi) {
+    return Math.max(lo, Math.min(hi, v));
+  }
+
+  function getPack() {
+    return PACKS[state.packId] || PACKS.campus;
+  }
+
   function showToast(msg) {
     const stack = document.getElementById("toastStack");
     const el = document.createElement("div");
     el.className = "toast";
     el.textContent = msg;
     stack.appendChild(el);
-    setTimeout(() => { el.remove(); }, 2200);
+    setTimeout(() => el.remove(), 2200);
   }
 
   function applyTheme() {
-    const theme = state.theme === "dark" ? "dark" : "light";
-    document.documentElement.setAttribute("data-theme", theme);
-    document.getElementById("themeLabel").textContent = theme === "dark" ? "淺色" : "深色";
+    const t = state.theme === "dark" ? "dark" : "light";
+    document.documentElement.setAttribute("data-theme", t);
+    document.getElementById("themeLabel").textContent = t === "dark" ? "淺色" : "深色";
   }
 
   function completedCount() {
@@ -278,26 +336,227 @@
       <div class="principle-card">
         <div class="ef-tri-strip" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="principle-body">
-          <strong class="theory-title">// 原理卡：${escapeHtml(p.title)}</strong>
+          <strong class="theory-title">// ${escapeHtml(p.title)}</strong>
           <p>${escapeHtml(p.body)}</p>
-          <p class="principle-try"><strong>現實怎麼用：</strong>${escapeHtml(p.try)}</p>
+          <p class="principle-try"><strong>今晚可試：</strong>${escapeHtml(p.try)}</p>
         </div>
       </div>
     `;
   }
 
-  function nextDayButton(currentIdx) {
-    if (currentIdx < DAYS.length - 1) {
-      return `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" data-go-day="${currentIdx + 1}">前往 Day ${DAYS[currentIdx + 1].num}（${DAYS[currentIdx + 1].code}） →</button>`;
+  function nextDayButton(idx) {
+    if (idx < DAYS.length - 1) {
+      return `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" data-go-day="${idx + 1}">Day ${DAYS[idx + 1].num}（${DAYS[idx + 1].code}）→</button>`;
     }
-    return `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="openFinalReportBtn">查看五項實測總結 →</button>`;
+    return `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="openEndingBtn">查看本週結局 →</button>`;
   }
 
+  function recordChoice(text) {
+    state.choicesLog.push(text);
+    if (state.choicesLog.length > 8) state.choicesLog.shift();
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. PeerJS 跨手機即時房間同步（無後端 WebRTC）
+  // ---------------------------------------------------------------------------
+  function setRoomStatus(text) {
+    roomStatus = text;
+    const box = document.getElementById("roomStatusBox");
+    if (box) box.textContent = text;
+    renderChrome();
+  }
+
+  function sendPeer(payload) {
+    if (peerConn && roomConnected && peerConn.open) {
+      try { peerConn.send(payload); } catch {}
+    }
+  }
+
+  function destroyPeer() {
+    if (peerConn) { try { peerConn.close(); } catch {} peerConn = null; }
+    if (peerObj) { try { peerObj.destroy(); } catch {} peerObj = null; }
+    roomConnected = false;
+    roomCode = "";
+    roomRole = "";
+    const leaveBtn = document.getElementById("leaveRoomBtn");
+    if (leaveBtn) leaveBtn.classList.add("hidden");
+    setRoomStatus("已中斷連線。");
+  }
+
+  function setupConn(conn) {
+    peerConn = conn;
+    conn.on("open", () => {
+      roomConnected = true;
+      state.mode = "room";
+      const leaveBtn = document.getElementById("leaveRoomBtn");
+      if (leaveBtn) leaveBtn.classList.remove("hidden");
+      const myName = document.getElementById("myRoomName")?.value.trim().slice(0, 10) || (roomRole === "host" ? "房主" : "夥伴");
+      setRoomStatus(`✓ 已連線（房號 ${roomCode} │ 角色：${roomRole === "host" ? "房主" : "夥伴"}）`);
+      sendPeer({ type: "hello", name: myName, day: state.activeDay });
+      showToast(`已連線至房號 ${roomCode}`);
+      saveState();
+      renderAll();
+    });
+
+    conn.on("data", (msg) => {
+      if (!msg || typeof msg !== "object" || typeof msg.type !== "string") return;
+      if (msg.type === "hello") {
+        const peerName = String(msg.name || "夥伴").slice(0, 10);
+        if (roomRole === "host") state.players[1] = peerName;
+        else state.players[0] = peerName;
+        showToast(`${peerName} 已加入房間`);
+        renderChrome();
+      } else if (msg.type === "day") {
+        const d = Number(msg.day);
+        if (Number.isInteger(d) && d >= 0 && d < DAYS.length) {
+          stopTimers();
+          state.activeDay = d;
+          renderAll();
+        }
+      } else if (msg.type === "flowStart") {
+        if (state.activeDay !== 1) state.activeDay = 1;
+        startFlowRun(true);
+      } else if (msg.type === "flowState" && flowRuntime) {
+        if (Number.isFinite(msg.challenge)) flowRuntime.challenge = clamp(Math.round(msg.challenge), 1, 10);
+        if (Number.isFinite(msg.skill)) flowRuntime.skill = clamp(Math.round(msg.skill), 1, 10);
+      } else if (msg.type === "flowPopup" && flowRuntime && roomRole === "guest") {
+        flowRuntime.popup = {
+          src: String(msg.src || "").slice(0, 16),
+          msg: String(msg.msg || "").slice(0, 48),
+          urgent: Boolean(msg.urgent),
+          ttl: 4.5
+        };
+        sfx("alert");
+        renderFlowLive();
+      } else if (msg.type === "flowIntResult" && flowRuntime) {
+        flowRuntime.popup = null;
+        if (msg.ok) {
+          state.e.intOk += 1;
+          sfx("shield");
+        } else {
+          flowRuntime.skillDriftBias += 0.6;
+          sfx("alert");
+        }
+        state.e.intTotal += 1;
+        renderFlowLive();
+      } else if (msg.type === "acrEvent") {
+        state.r.realEvent = String(msg.text || "").slice(0, 90);
+        state.r.realReply = "";
+        state.r.realRating = 0;
+        state.r.phase = "real";
+        state.activeDay = 2;
+        sfx("good");
+        renderAll();
+      } else if (msg.type === "acrReply") {
+        state.r.realReply = String(msg.text || "").slice(0, 100);
+        state.r.phase = "real";
+        sfx("good");
+        renderAll();
+      } else if (msg.type === "acrRate") {
+        state.r.realRating = clamp(Math.round(Number(msg.score) || 0), 1, 5);
+        state.week.trust = clamp(state.week.trust + (state.r.realRating >= 4 ? 10 : state.r.realRating <= 2 ? -5 : 3), 0, 100);
+        state.done.r = true;
+        sfx("clear");
+        saveState();
+        renderAll();
+      } else if (msg.type === "woopCard") {
+        const card = {
+          n: String(msg.n || "夥伴").slice(0, 12),
+          w: String(msg.w || "").slice(0, 70),
+          p: String(msg.p || "").slice(0, 90)
+        };
+        if (card.p) {
+          state.peerCards.unshift(card);
+          if (state.peerCards.length > MAX_PEER_CARDS) state.peerCards.pop();
+          saveState();
+          showToast(`收到 ${card.n} 的 WOOP 行動卡`);
+        }
+      }
+    });
+
+    conn.on("close", () => {
+      roomConnected = false;
+      setRoomStatus("連線已中斷（可重連或切回同機雙人模式）。");
+      renderChrome();
+    });
+    conn.on("error", () => {
+      setRoomStatus("連線發生錯誤（所在網路可能阻擋 WebRTC，可改用「02 同機雙人」）。");
+    });
+  }
+
+  function ensurePeerLib() {
+    if (typeof window.Peer !== "function") {
+      setRoomStatus("無法載入連線模組 PeerJS（目前可能離線或被擋），請改用「02 同機雙人」或「分享碼」。");
+      return false;
+    }
+    return true;
+  }
+
+  function createRoom() {
+    if (!ensurePeerLib()) return;
+    destroyPeer();
+    roomRole = "host";
+    roomCode = String(1000 + Math.floor(Math.random() * 9000));
+    state.players[0] = document.getElementById("myRoomName")?.value.trim().slice(0, 10) || "房主";
+    setRoomStatus(`建立房間中… 房號：${roomCode}`);
+    try {
+      peerObj = new window.Peer(PEER_PREFIX + roomCode);
+      peerObj.on("open", () => {
+        setRoomStatus(`等待夥伴加入… 請對方輸入房號：${roomCode}`);
+        const leaveBtn = document.getElementById("leaveRoomBtn");
+        if (leaveBtn) leaveBtn.classList.remove("hidden");
+      });
+      peerObj.on("connection", (conn) => setupConn(conn));
+      peerObj.on("error", (err) => {
+        setRoomStatus(`建立失敗：${err.type || "網路異常"}（可重試或改用同機雙人）。`);
+      });
+    } catch {
+      setRoomStatus("瀏覽器不支援或阻擋 WebRTC，請改用同機雙人模式。");
+    }
+  }
+
+  function joinRoom(codeRaw) {
+    if (!ensurePeerLib()) return;
+    const code = String(codeRaw || "").trim();
+    if (!/^\d{4}$/.test(code)) {
+      setRoomStatus("請輸入正確的 4 位數房號。");
+      return;
+    }
+    destroyPeer();
+    roomRole = "guest";
+    roomCode = code;
+    state.players[1] = document.getElementById("myRoomName")?.value.trim().slice(0, 10) || "夥伴";
+    setRoomStatus(`正在連向房號 ${code}…`);
+    try {
+      peerObj = new window.Peer();
+      peerObj.on("open", () => {
+        const conn = peerObj.connect(PEER_PREFIX + code, { reliable: true });
+        setupConn(conn);
+      });
+      peerObj.on("error", (err) => {
+        setRoomStatus(`加入失敗：${err.type || "找不到該房號或網路受限"}`);
+      });
+    } catch {
+      setRoomStatus("連線異常，請改用同機雙人模式。");
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 6. 頂部導覽與跨日狀態條渲染
+  // ---------------------------------------------------------------------------
   function renderChrome() {
     applyTheme();
-    document.getElementById("modeNum").textContent = state.mode === "duo" ? "02" : "01";
-    document.getElementById("modeLabel").textContent = state.mode === "duo" ? "雙人" : "單人";
+    document.getElementById("modeNum").textContent = state.mode === "room" ? "03" : state.mode === "duo" ? "02" : "01";
+    document.getElementById("modeLabel").textContent = state.mode === "room" ? "連線" : state.mode === "duo" ? "雙人" : "單人";
     document.getElementById("doneCounter").textContent = `${completedCount()}/5`;
+    document.getElementById("soundBtn").textContent = state.soundOn ? "🔊" : "🔇";
+
+    const stressEl = document.getElementById("telStress");
+    stressEl.textContent = state.week.stress;
+    stressEl.parentElement.classList.toggle("tel-warn", state.week.stress >= 65);
+    document.getElementById("telFocus").textContent = state.week.focus;
+    document.getElementById("telTrust").textContent = state.week.trust;
+    document.getElementById("telEnergy").textContent = state.week.energy;
 
     const nav = document.getElementById("dayNav");
     nav.innerHTML = DAYS.map((d, i) => {
@@ -314,384 +573,161 @@
 
     nav.querySelectorAll("[data-day]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.activeDay = Number(btn.dataset.day);
-        state.duo.turn = 0;
-        lastEFeedback = "";
-        lastRFeedback = null;
-        saveState();
-        renderAll();
+        sfx("click");
+        goDay(Number(btn.dataset.day));
       });
     });
 
-    const duoBar = document.getElementById("duoBar");
-    const dayKey = DAYS[state.activeDay].key;
-    const isDuoDay = state.mode === "duo" && (dayKey === "p" || dayKey === "r" || dayKey === "m");
-    duoBar.classList.toggle("hidden", !isDuoDay);
-    if (isDuoDay) {
-      const tag = document.getElementById("duoTurnTag");
-      const txt = document.getElementById("duoText");
-      if (state.duo.turn === 0) {
-        tag.textContent = "A";
-        txt.innerHTML = `目前輪到 <strong>${escapeHtml(state.duoPlayers[0])}</strong> 作答（送出後會暫時遮蔽，再交給對方）`;
-      } else if (state.duo.turn === 1) {
-        tag.textContent = "B";
-        txt.innerHTML = `換手！輪到 <strong>${escapeHtml(state.duoPlayers[1])}</strong> 作答（作答後同時揭曉差異）`;
-      } else {
-        tag.textContent = "A/B";
-        txt.textContent = "已完成雙方盲答！對照下面的差異，花 1 分鐘聊聊彼此的想法。";
-      }
+    const multiBar = document.getElementById("multiBar");
+    if (state.mode === "room") {
+      multiBar.classList.remove("hidden");
+      document.getElementById("multiTag").textContent = roomConnected ? `ROOM ${roomCode}` : "WAIT";
+      document.getElementById("multiText").textContent = roomConnected
+        ? `${state.players[0]} ↔ ${state.players[1]}（即時連線中 │ 你是${roomRole === "host" ? "房主" : "夥伴"}）`
+        : roomStatus;
+    } else if (state.mode === "duo") {
+      multiBar.classList.remove("hidden");
+      document.getElementById("multiTag").textContent = "CO-OP";
+      document.getElementById("multiText").textContent = `同機雙人：${state.players[0]} ＋ ${state.players[1]}`;
+    } else {
+      multiBar.classList.add("hidden");
     }
   }
 
+  function goDay(idx) {
+    stopTimers();
+    state.activeDay = clamp(idx, 0, DAYS.length - 1);
+    saveState();
+    renderAll();
+    if (roomConnected && roomRole === "host") sendPeer({ type: "day", day: state.activeDay });
+  }
+
   // ---------------------------------------------------------------------------
-  // 4. Day 01 — P：三件好事與原因歸因
+  // 7. Day 01 — P：念頭快篩（短暫刺激 vs 可持續資源）＋ 歸因
   // ---------------------------------------------------------------------------
   function renderDayP(root) {
-    const isDuo = state.mode === "duo";
-    const isReveal = isDuo && state.duo.turn === 2;
-    const curPicked = isDuo
-      ? (state.duo.turn === 0 ? state.duo.p.a : state.duo.p.b)
-      : state.p.picked;
-
-    const pickedGoodItems = curPicked
-      .map(id => P_EVENTS.find(e => e.id === id))
-      .filter(e => e && e.type === "good");
-
-    const showResult = isDuo ? isReveal : state.p.submitted;
+    const pack = getPack();
+    const cards = pack.pCards;
+    const p = state.p;
+    const curCard = !p.causeStep && !p.done ? cards[p.idx] : null;
+    const sustainCards = cards.filter(c => c.sustain && p.right.includes(c.id));
 
     root.innerHTML = `
       <div class="ef-plate">
         <div class="plate-head">
           <div>
-            <span class="ef-eyebrow">// DAY 01 │ POSITIVE EMOTION</span>
-            <h2>三件好事與負向偏誤</h2>
+            <span class="ef-eyebrow">// DAY 01 │ ${escapeHtml(pack.name)}</span>
+            <h2>快篩與歸因（P）</h2>
           </div>
-          <span class="ef-tag ${state.done.p ? "ef-tag-active" : ""}">${state.done.p ? "DONE" : "STEP 01"}</span>
+          <span class="ef-tag ${state.done.p ? "ef-tag-active" : ""}">${state.done.p ? "DONE" : "01 / 05"}</span>
         </div>
 
-        <div class="scenario-box">
-          <strong>週一 22:30</strong>：你花了一整週準備的報告被退回重改，心情超悶。下面是今天實際發生的 7 件事——請選出 <strong>3 件真正能累積正向情緒的具體好事</strong>（不是短暫麻痺，也不是反芻）。
-        </div>
+        <div class="scenario-box">${escapeHtml(pack.day1Intro)}</div>
 
-        ${!isReveal ? `
-          <div class="sub-head">
-            <h3>1. 挑出 3 件具體好事</h3>
-            <span class="sub-meta">已選 ${curPicked.length} / 3</span>
+        ${curCard ? `
+          <div class="triage-deck">
+            <span class="ef-eyebrow">// EVENT ${p.idx + 1} OF ${cards.length}</span>
+            <p class="triage-card-text">${escapeHtml(curCard.text)}</p>
+            <div class="triage-btns">
+              <button type="button" class="ef-btn ef-cut-btn" id="swipeLeftBtn">← 短暫刺激／反芻</button>
+              <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="swipeRightBtn">可持續資源 →</button>
+            </div>
           </div>
-          <div class="option-stack">
-            ${P_EVENTS.map(ev => {
-              const sel = curPicked.includes(ev.id);
-              const lockNote = !isDuo && state.p.submitted;
-              const cls = ["choice-card"];
-              if (sel) cls.push(lockNote && ev.type === "good" ? "locked-correct" : "selected");
-              else if (lockNote && ev.type === "good") cls.push("locked-note");
-              return `
-                <button type="button" class="${cls.join(" ")}" data-pid="${ev.id}" ${!isDuo && state.p.submitted ? "disabled" : ""}>
-                  <span>${escapeHtml(ev.text)}</span>
-                  ${lockNote ? `<span class="choice-meta">${ev.type === "good" ? "✓ 具體好事" : ev.type === "rumination" ? "× 反芻陷阱" : "× 短暫麻痺"} — ${escapeHtml(ev.why)}</span>` : ""}
-                </button>
-              `;
-            }).join("")}
+          <div class="triage-track">
+            <div class="track-col"><strong>LEFT │ 短期消耗</strong>${p.left.length} 則</div>
+            <div class="track-col"><strong>RIGHT │ 可持續資源</strong>${p.right.length} 則</div>
           </div>
-        ` : `
-          <div class="sub-head">
-            <h3>雙人選擇對照</h3>
-            <span class="sub-meta">討論 1 分鐘</span>
-          </div>
-          <div class="option-stack">
-            ${P_EVENTS.filter(ev => state.duo.p.a.includes(ev.id) || state.duo.p.b.includes(ev.id) || ev.type === "good").map(ev => {
-              const aIn = state.duo.p.a.includes(ev.id);
-              const bIn = state.duo.p.b.includes(ev.id);
-              return `
-                <div class="choice-card ${ev.type === "good" ? "locked-note" : ""}">
-                  <span>${escapeHtml(ev.text)}</span>
-                  <span class="choice-meta">
-                    ${aIn ? `[${escapeHtml(state.duoPlayers[0])}] ` : ""}${bIn ? `[${escapeHtml(state.duoPlayers[1])}] ` : ""}
-                    │ ${ev.type === "good" ? "具體好事" : ev.type === "rumination" ? "反芻" : "短暫麻痺"}：${escapeHtml(ev.why)}
-                  </span>
-                </div>
-              `;
-            }).join("")}
-          </div>
-          <div class="ef-notice">
-            <strong>討論題：</strong>哪一件事件你們的選擇不同？當今天被退件或挨罵時，哪種「假放鬆」最容易被你誤以為是在照顧情緒？
-          </div>
-        `}
+        ` : ""}
 
-        ${!isDuo && curPicked.length === 3 && !state.p.submitted && pickedGoodItems.length > 0 ? `
+        ${p.causeStep && !p.done ? `
           <div class="sub-head">
-            <h3>2. 補上原因歸因（這件好事為什麼發生？）</h3>
-            <span class="sub-meta">三件好事關鍵步驟</span>
+            <h3>補上原因歸因（這件事為什麼發生？）</h3>
+            <span class="sub-meta">具體可控 vs 外在運氣</span>
           </div>
-          ${pickedGoodItems.map(item => `
-            <div class="woop-step" style="margin-bottom:8px;">
-              <p style="font-size:14px;font-weight:700;margin-bottom:8px;">「${escapeHtml(item.text)}」</p>
+          ${sustainCards.length ? sustainCards.map(c => `
+            <div class="woop-step">
+              <p style="font-size:14px;font-weight:700;margin-bottom:6px;">${escapeHtml(c.text)}</p>
               <div class="option-stack">
-                ${item.causes.map((c, ci) => `
-                  <button type="button" class="choice-card ${state.p.causes[item.id] === ci ? "selected" : ""}" data-cause-item="${item.id}" data-cause-idx="${ci}">
-                    <span>${escapeHtml(c.label)}</span>
+                ${c.causeOpts.map((opt, oi) => `
+                  <button type="button" class="choice-card ${p.causes[c.id] === oi ? "selected" : ""}" data-citem="${c.id}" data-cidx="${oi}">
+                    <span>${escapeHtml(opt)}</span>
                   </button>
                 `).join("")}
               </div>
             </div>
-          `).join("")}
-        ` : ""}
-
-        ${!isDuo && state.p.submitted ? `
-          <div class="ef-notice">
-            <strong>本次辨識結果：</strong>具體好事命中 <strong>${state.p.goodHits} / 3</strong> 件；有效歸因 <strong>${state.p.causeHits} / ${Math.max(1, state.p.goodHits)}</strong> 件。
-            ${pickedGoodItems.map(item => {
-              const chosen = state.p.causes[item.id];
-              return chosen !== undefined ? `<p>・${escapeHtml(item.causes[chosen].note)}</p>` : "";
-            }).join("")}
+          `).join("") : `<div class="ef-notice">這回合你沒有滑到任何可持續資源，可以直接查看結果與比較。</div>`}
+          <div class="action-row">
+            <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="finishPBtn" ${sustainCards.some(c => p.causes[c.id] === undefined) ? "disabled" : ""}>結算 Day 01 →</button>
           </div>
         ` : ""}
 
-        ${showResult ? principleHtml("p") : ""}
-
-        <div class="action-row">
-          ${showResult
-            ? `<button class="ef-btn ef-cut-btn" type="button" id="retryPBtn">重新練習</button>${nextDayButton(0)}`
-            : isDuo
-              ? `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="submitDuoPBtn" ${curPicked.length !== 3 ? "disabled" : ""}>${state.duo.turn === 0 ? "鎖定並交給對方" : "揭曉兩人結果"}</button>`
-              : `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="submitPBtn" ${curPicked.length !== 3 || pickedGoodItems.some(i => state.p.causes[i.id] === undefined) ? "disabled" : ""}>確認結果與原理卡</button>`
-          }
-        </div>
+        ${p.done ? `
+          <div class="ef-notice">
+            <strong>實測結果：</strong>持續性資源辨識 <strong>${p.hits} / ${cards.filter(c => c.sustain).length}</strong>；
+            具體歸因 <strong>${p.causeHits} / ${Math.max(1, sustainCards.length)}</strong>。
+            <p>跨日影響：目前本週壓力 <strong>${state.week.stress}</strong>（會影響明天 Day 02 心流漂移速度）。</p>
+          </div>
+          <details class="fold-note">
+            <summary>展開查看每張卡片的區分原因</summary>
+            <div class="option-stack" style="margin-top:6px;">
+              ${cards.map(c => `<div class="choice-card locked-note"><span>${escapeHtml(c.text)}</span><span class="choice-meta">${c.sustain ? "可持續資源" : "短暫／反芻"} │ ${escapeHtml(c.note)}</span></div>`).join("")}
+            </div>
+          </details>
+          ${principleHtml("p")}
+          <div class="action-row">
+            <button class="ef-btn ef-cut-btn" type="button" id="retryPBtn">重玩 Day 01</button>
+            ${nextDayButton(0)}
+          </div>
+        ` : ""}
       </div>
     `;
 
-    root.querySelectorAll("[data-pid]").forEach(btn => {
+    const handleSwipe = (isRight) => {
+      if (!curCard) return;
+      if (isRight) p.right.push(curCard.id);
+      else p.left.push(curCard.id);
+      if (isRight === curCard.sustain) {
+        p.hits += 1;
+        sfx("good");
+      } else {
+        sfx("click");
+      }
+      p.idx += 1;
+      if (p.idx >= cards.length) p.causeStep = true;
+      saveState();
+      renderAll();
+    };
+
+    document.getElementById("swipeLeftBtn")?.addEventListener("click", () => handleSwipe(false));
+    document.getElementById("swipeRightBtn")?.addEventListener("click", () => handleSwipe(true));
+
+    root.querySelectorAll("[data-citem]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.pid;
-        const arr = isDuo ? (state.duo.turn === 0 ? state.duo.p.a : state.duo.p.b) : state.p.picked;
-        const pos = arr.indexOf(id);
-        if (pos >= 0) arr.splice(pos, 1);
-        else if (arr.length < 3) arr.push(id);
-        else showToast("最多選 3 件，先取消一件再選。");
+        sfx("click");
+        p.causes[btn.dataset.citem] = Number(btn.dataset.cidx);
         saveState();
         renderAll();
       });
     });
 
-    root.querySelectorAll("[data-cause-item]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        state.p.causes[btn.dataset.causeItem] = Number(btn.dataset.causeIdx);
-        saveState();
-        renderAll();
+    document.getElementById("finishPBtn")?.addEventListener("click", () => {
+      let cHits = 0;
+      sustainCards.forEach(c => {
+        if (c.causeOpts[p.causes[c.id]] === c.causeBest) cHits += 1;
       });
+      p.causeHits = cHits;
+      p.done = true;
+      state.done.p = true;
+      const stressDelta = cHits >= 2 ? -12 : cHits === 1 ? -4 : +10;
+      state.week.stress = clamp(state.week.stress + stressDelta, 10, 100);
+      recordChoice(`Day 01 快篩 ${p.hits} 項／歸因 ${cHits} 項（壓力 ${stressDelta >= 0 ? "+" : ""}${stressDelta}）`);
+      sfx("clear");
+      saveState();
+      renderAll();
     });
 
-    const submitP = document.getElementById("submitPBtn");
-    if (submitP) {
-      submitP.addEventListener("click", () => {
-        const hits = state.p.picked.filter(id => P_EVENTS.find(e => e.id === id)?.type === "good");
-        state.p.goodHits = hits.length;
-        state.p.causeHits = hits.filter(id => {
-          const item = P_EVENTS.find(e => e.id === id);
-          return state.p.causes[id] === item.bestCause;
-        }).length;
-        state.p.submitted = true;
-        state.done.p = true;
-        saveState();
-        renderAll();
-      });
-    }
-
-    const submitDuoP = document.getElementById("submitDuoPBtn");
-    if (submitDuoP) {
-      submitDuoP.addEventListener("click", () => {
-        if (state.duo.turn === 0) state.duo.turn = 1;
-        else {
-          state.duo.turn = 2;
-          state.done.p = true;
-        }
-        saveState();
-        renderAll();
-      });
-    }
-
-    const retryP = document.getElementById("retryPBtn");
-    if (retryP) {
-      retryP.addEventListener("click", () => {
-        state.p = { picked: [], causes: {}, submitted: false, goodHits: 0, causeHits: 0 };
-        state.duo.p = { a: [], b: [] };
-        state.duo.turn = 0;
-        saveState();
-        renderAll();
-      });
-    }
-    bindNextButtons(root);
-  }
-
-  // ---------------------------------------------------------------------------
-  // 5. Day 02 — E：心流通道調節台（Challenge × Skill + 干擾判斷）
-  // ---------------------------------------------------------------------------
-  const E_TASKS = [
-    { name: "整理專題／專案的 30 頁參考資料", skill: 4, hint: "目前你只熟悉其中一半內容，一次要做完 30 頁會直接爆掉。試著把難度調到「拆成 1 段重點」。" },
-    { name: "把今天要報告的結論頁寫出來", skill: 6, hint: "這個任務你滿熟的，太簡單反而容易分心滑手機。調整到略高於目前能力（6–7）最容易專注。" }
-  ];
-
-  function getFlowZone(skill, challenge) {
-    const diff = challenge - skill;
-    if (diff >= 2) return { key: "anxiety", label: "焦慮過載" };
-    if (diff <= -2) return { key: "boredom", label: "無聊分心" };
-    return { key: "flow", label: "FLOW 心流" };
-  }
-
-  function renderFlowSvg(skill, challenge) {
-    // 0..10 mapping to 24..224
-    const mapX = v => 24 + v * 19;
-    const mapY = v => 204 - v * 18;
-    const px = mapX(skill);
-    const py = mapY(challenge);
-    return `
-      <svg class="flow-svg" viewBox="0 0 240 230" aria-label="心流通道圖：能力 ${skill}，挑戰 ${challenge}">
-        <rect x="24" y="24" width="190" height="180" fill="var(--ef-panel)" stroke="var(--ef-ink)" stroke-width="1"/>
-        <!-- FLOW diagonal band -->
-        <polygon points="${mapX(0)},${mapY(1.6)} ${mapX(8.4)},${mapY(10)} ${mapX(10)},${mapY(10)} ${mapX(10)},${mapY(8.4)} ${mapX(1.6)},${mapY(0)} ${mapX(0)},${mapY(0)}" fill="#fffa00" fill-opacity="0.45"/>
-        <text x="68" y="64" font-size="11" font-weight="700" fill="var(--ef-ink-2)">焦慮 ANXIETY</text>
-        <text x="122" y="182" font-size="11" font-weight="700" fill="var(--ef-ink-2)">無聊 BOREDOM</text>
-        <text x="108" y="114" font-size="12" font-weight="800" fill="#161616" transform="rotate(-43 118 114)">FLOW</text>
-        <line x1="24" y1="204" x2="214" y2="204" stroke="var(--ef-ink)" stroke-width="1.5"/>
-        <line x1="24" y1="24" x2="24" y2="204" stroke="var(--ef-ink)" stroke-width="1.5"/>
-        <text x="119" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ef-ink)">能力 SKILL →</text>
-        <text x="12" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ef-ink)" transform="rotate(-90 12 114)">挑戰 CHALLENGE →</text>
-        <rect x="${px - 6}" y="${py - 6}" width="12" height="12" fill="#161616" stroke="#fffa00" stroke-width="2.5"/>
-      </svg>
-    `;
-  }
-
-  function renderDayE(root) {
-    const task = E_TASKS[Math.min(state.e.taskIdx, E_TASKS.length - 1)];
-    const skill = task.skill;
-    const challenge = state.e.challenge;
-    const zone = getFlowZone(skill, challenge);
-    const inInterruptPhase = state.e.taskIdx >= E_TASKS.length && !state.e.finished;
-    const curInt = inInterruptPhase ? E_INTERRUPTS[state.e.interruptIdx] : null;
-
-    root.innerHTML = `
-      <div class="ef-plate">
-        <div class="plate-head">
-          <div>
-            <span class="ef-eyebrow">// DAY 02 │ ENGAGEMENT &amp; FLOW</span>
-            <h2>心流通道調節台</h2>
-          </div>
-          <span class="ef-tag ${state.done.e ? "ef-tag-active" : ""}">${state.done.e ? "DONE" : "STEP 02"}</span>
-        </div>
-
-        <div class="scenario-box">
-          <strong>週二 14:00</strong>：你有 30 分鐘可以專心推進手邊的工作／報告。先調整任務切法進入 <strong>FLOW 通道</strong>，再判斷哪些跳出來的訊息該立刻處理。
-        </div>
-
-        ${!state.e.finished && !inInterruptPhase ? `
-          <div class="sub-head">
-            <h3>任務 ${state.e.taskIdx + 1} / ${E_TASKS.length}：${escapeHtml(task.name)}</h3>
-            <span class="sub-meta">調整難度至通道內</span>
-          </div>
-          <div class="flow-layout">
-            <div class="flow-chart-wrap">${renderFlowSvg(skill, challenge)}</div>
-            <div>
-              <div class="flow-readout">
-                <div class="flow-stat"><span>SKILL</span><strong>${skill} / 10</strong></div>
-                <div class="flow-stat"><span>CHALLENGE</span><strong id="chVal">${challenge} / 10</strong></div>
-                <div class="flow-stat ${zone.key === "flow" ? "in-flow" : ""}"><span>ZONE</span><strong id="zoneVal">${zone.label}</strong></div>
-              </div>
-              <div class="slider-row">
-                <div class="slider-head">
-                  <label for="challengeRange">調整任務難度／拆解粒度</label>
-                  <span>1 拆很細 ← → 10 一次硬扛</span>
-                </div>
-                <input id="challengeRange" type="range" min="1" max="10" step="1" value="${challenge}" />
-              </div>
-              <p class="muted-text">${escapeHtml(task.hint)}</p>
-              <div style="margin-top:14px;">
-                <button id="lockFlowBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button">鎖定設定，進入專注</button>
-              </div>
-            </div>
-          </div>
-          ${lastEFeedback ? `<div class="ef-notice">${escapeHtml(lastEFeedback)}</div>` : ""}
-        ` : ""}
-
-        ${inInterruptPhase && curInt ? `
-          <div class="sub-head">
-            <h3>專注段干擾判斷（${state.e.interruptIdx + 1} / ${E_INTERRUPTS.length}）</h3>
-            <span class="sub-meta">分辨真緊急 vs 假緊急</span>
-          </div>
-          <div class="interrupt-card">
-            <span class="int-src">// ${escapeHtml(curInt.src)}</span>
-            <p class="int-msg">${escapeHtml(curInt.msg)}</p>
-            <div class="btn-pair">
-              <button type="button" class="ef-btn ef-cut-btn" data-int-act="defer">先擱置，保持專注</button>
-              <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" data-int-act="handle">立刻處理</button>
-            </div>
-          </div>
-          ${lastEFeedback ? `<div class="ef-notice">${escapeHtml(lastEFeedback)}</div>` : ""}
-        ` : ""}
-
-        ${state.e.finished ? `
-          <div class="ef-notice">
-            <strong>本次心流練習結果：</strong>
-            心流通道校準 <strong>${state.e.flowHits} / ${E_TASKS.length}</strong> 次；
-            干擾判斷適切 <strong>${state.e.intHits} / ${E_INTERRUPTS.length}</strong> 次。
-          </div>
-          ${lastEFeedback ? `<div class="ef-notice">${escapeHtml(lastEFeedback)}</div>` : ""}
-          ${principleHtml("e")}
-        ` : ""}
-
-        <div class="action-row">
-          <button class="ef-btn ef-cut-btn" type="button" id="retryEBtn">重新校準</button>
-          ${state.e.finished ? nextDayButton(1) : `<span class="muted-text">完成 2 次任務校準與 3 則干擾判斷</span>`}
-        </div>
-      </div>
-    `;
-
-    const range = document.getElementById("challengeRange");
-    if (range) {
-      range.addEventListener("input", () => {
-        state.e.challenge = Number(range.value);
-        saveState();
-        renderAll();
-      });
-    }
-
-    const lockBtn = document.getElementById("lockFlowBtn");
-    if (lockBtn) {
-      lockBtn.addEventListener("click", () => {
-        const z = getFlowZone(skill, state.e.challenge);
-        if (z.key === "flow") {
-          state.e.flowHits += 1;
-          lastEFeedback = `✓ 落在 FLOW 通道內（能力 ${skill} vs 挑戰 ${state.e.challenge}），既有掌控感也不無聊。`;
-        } else {
-          lastEFeedback = z.key === "anxiety"
-            ? `這次偏「焦慮過載」（差距 +${state.e.challenge - skill}）：實務上可再把任務拆小一階。`
-            : `這次偏「無聊分心」（差距 ${state.e.challenge - skill}）：可以加一點小挑戰或限時完成感。`;
-        }
-        state.e.taskIdx += 1;
-        state.e.challenge = state.e.taskIdx === 1 ? 2 : 5;
-        saveState();
-        renderAll();
-      });
-    }
-
-    root.querySelectorAll("[data-int-act]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const act = btn.dataset.intAct;
-        const ok = (act === "handle" && curInt.urgent) || (act === "defer" && !curInt.urgent);
-        if (ok) state.e.intHits += 1;
-        lastEFeedback = act === "defer" ? curInt.deferFeedback : curInt.handleFeedback;
-        state.e.interruptIdx += 1;
-        if (state.e.interruptIdx >= E_INTERRUPTS.length) {
-          state.e.finished = true;
-          state.done.e = true;
-        }
-        saveState();
-        renderAll();
-      });
-    });
-
-    document.getElementById("retryEBtn").addEventListener("click", () => {
-      state.e = { taskIdx: 0, skill: 5, challenge: 2, flowHits: 0, interruptIdx: 0, intHits: 0, intDone: [], finished: false };
-      lastEFeedback = "";
+    document.getElementById("retryPBtn")?.addEventListener("click", () => {
+      state.p = { idx: 0, right: [], left: [], causes: {}, causeStep: false, hits: 0, causeHits: 0, done: false };
       saveState();
       renderAll();
     });
@@ -699,460 +735,773 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 6. Day 03 — R：Shelly Gable ACR 四象限對話回應
+  // 8. Day 02 — E：20 秒即時心流平衡遊戲（支援跨手機雙人分工！）
+  // ---------------------------------------------------------------------------
+  function renderFlowSvg(skill, challenge) {
+    const mapX = v => 24 + v * 19;
+    const mapY = v => 204 - v * 18;
+    const px = mapX(skill);
+    const py = mapY(challenge);
+    return `
+      <svg class="flow-svg" viewBox="0 0 240 230" aria-label="即時心流圖">
+        <rect x="24" y="24" width="190" height="180" fill="var(--ef-panel)" stroke="var(--ef-ink)" stroke-width="1"/>
+        <polygon points="${mapX(0)},${mapY(1.5)} ${mapX(8.5)},${mapY(10)} ${mapX(10)},${mapY(10)} ${mapX(10)},${mapY(8.5)} ${mapX(1.5)},${mapY(0)} ${mapX(0)},${mapY(0)}" fill="#fffa00" fill-opacity="0.45"/>
+        <text x="64" y="62" font-size="11" font-weight="700" fill="var(--ef-ink-2)">焦慮</text>
+        <text x="148" y="182" font-size="11" font-weight="700" fill="var(--ef-ink-2)">無聊</text>
+        <text x="110" y="114" font-size="12" font-weight="800" fill="#161616" transform="rotate(-43 118 114)">FLOW</text>
+        <line x1="24" y1="204" x2="214" y2="204" stroke="var(--ef-ink)" stroke-width="1.5"/>
+        <line x1="24" y1="24" x2="24" y2="204" stroke="var(--ef-ink)" stroke-width="1.5"/>
+        <text x="119" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ef-ink)">能力 SKILL →</text>
+        <text x="12" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ef-ink)" transform="rotate(-90 12 114)">挑戰 →</text>
+        <rect id="flowDot" x="${px - 7}" y="${py - 7}" width="14" height="14" fill="#161616" stroke="#fffa00" stroke-width="2.5"/>
+      </svg>
+    `;
+  }
+
+  function startFlowRun(fromPeer = false) {
+    stopTimers();
+    const isRoomGuest = state.mode === "room" && roomConnected && roomRole === "guest";
+    state.e.running = true;
+    state.e.finished = false;
+    state.e.timeLeft = 20;
+    state.e.flowSec = 0;
+    state.e.intOk = 0;
+    state.e.intTotal = 0;
+
+    flowRuntime = {
+      skill: 5,
+      challenge: 5,
+      driftDir: 1,
+      skillDriftBias: state.week.stress >= 60 ? 0.5 : 0,
+      popup: null,
+      nextPopupAt: 16.5,
+      intIdx: 0,
+      isRoomGuest
+    };
+
+    if (!fromPeer && state.mode === "room" && roomConnected && roomRole === "host") {
+      sendPeer({ type: "flowStart" });
+    }
+    sfx("click");
+    renderAll();
+
+    trackInterval(() => {
+      if (!flowRuntime) return;
+      state.e.timeLeft = Math.max(0, +(state.e.timeLeft - 0.1).toFixed(1));
+
+      if (!isRoomGuest) {
+        // 任務壓力漂移：壓力越高越容易往焦慮或無聊偏
+        const speed = 0.08 + (state.week.stress / 600) + (flowRuntime.skillDriftBias * 0.04);
+        if (Math.random() < 0.04) flowRuntime.driftDir *= -1;
+        flowRuntime.challenge = clamp(flowRuntime.challenge + flowRuntime.driftDir * speed, 1, 10);
+
+        const inFlow = Math.abs(flowRuntime.challenge - flowRuntime.skill) <= 1.2;
+        if (inFlow) state.e.flowSec = +(state.e.flowSec + 0.1).toFixed(1);
+
+        // 跳出干擾訊息
+        if (!flowRuntime.popup && state.e.timeLeft <= flowRuntime.nextPopupAt && flowRuntime.intIdx < E_INTERRUPTS.length) {
+          const tpl = E_INTERRUPTS[flowRuntime.intIdx++];
+          flowRuntime.popup = { ...tpl, ttl: 4.2 };
+          flowRuntime.nextPopupAt = state.e.timeLeft - 4.2;
+          if (state.mode === "room" && roomConnected) {
+            sendPeer({ type: "flowPopup", src: tpl.src, msg: tpl.msg, urgent: tpl.urgent });
+          } else {
+            sfx("alert");
+          }
+        }
+        if (state.mode === "room" && roomConnected) {
+          sendPeer({ type: "flowState", challenge: flowRuntime.challenge, skill: flowRuntime.skill });
+        }
+      }
+
+      if (flowRuntime.popup) {
+        flowRuntime.popup.ttl -= 0.1;
+        if (flowRuntime.popup.ttl <= 0) {
+          if (!isRoomGuest) state.e.intTotal += 1;
+          flowRuntime.popup = null;
+        }
+      }
+
+      renderFlowLive();
+
+      if (state.e.timeLeft <= 0) {
+        finishFlowRun();
+      }
+    }, 100);
+  }
+
+  function renderFlowLive() {
+    if (!flowRuntime) return;
+    const fill = document.getElementById("flowTimerFill");
+    if (fill) fill.style.width = `${(state.e.timeLeft / 20) * 100}%`;
+    const dot = document.getElementById("flowDot");
+    if (dot) {
+      dot.setAttribute("x", 24 + flowRuntime.skill * 19 - 7);
+      dot.setAttribute("y", 204 - flowRuntime.challenge * 18 - 7);
+    }
+    const secEl = document.getElementById("liveFlowSec");
+    if (secEl) secEl.textContent = `${state.e.flowSec.toFixed(1)}s`;
+    const timeEl = document.getElementById("liveTimeLeft");
+    if (timeEl) timeEl.textContent = `${state.e.timeLeft.toFixed(0)}s`;
+    const zoneEl = document.getElementById("liveZone");
+    if (zoneEl) {
+      const diff = flowRuntime.challenge - flowRuntime.skill;
+      const inFlow = Math.abs(diff) <= 1.2;
+      zoneEl.textContent = inFlow ? "FLOW" : diff > 1.2 ? "焦慮" : "無聊";
+      zoneEl.parentElement.classList.toggle("in-flow", inFlow);
+    }
+    const slider = document.getElementById("flowLiveSlider");
+    if (slider && !flowRuntime.isRoomGuest && document.activeElement !== slider) {
+      slider.value = String(Math.round(flowRuntime.challenge));
+    }
+
+    const popWrap = document.getElementById("flowPopupSlot");
+    if (popWrap) {
+      const p = flowRuntime.popup;
+      const canHandlePopup = !(state.mode === "room" && roomConnected && roomRole === "host");
+      if (p && canHandlePopup) {
+        popWrap.innerHTML = `
+          <div class="int-popup">
+            <div class="int-head"><span>// ${escapeHtml(p.src)}</span><span>${p.ttl.toFixed(1)}s</span></div>
+            <p>${escapeHtml(p.msg)}</p>
+            <div class="btn-pair">
+              <button type="button" class="ef-btn ef-cut-btn" id="intDeferBtn">擋掉（非急件）</button>
+              <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="intHandleBtn">接下（真急件）</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("intDeferBtn")?.addEventListener("click", () => handleFlowPopup(false));
+        document.getElementById("intHandleBtn")?.addEventListener("click", () => handleFlowPopup(true));
+      } else if (p && !canHandlePopup) {
+        popWrap.innerHTML = `<div class="ef-notice">夥伴正在處理彈出的干擾訊息…</div>`;
+      } else {
+        popWrap.innerHTML = "";
+      }
+    }
+  }
+
+  function handleFlowPopup(accepted) {
+    if (!flowRuntime || !flowRuntime.popup) return;
+    const ok = accepted === flowRuntime.popup.urgent;
+    if (state.mode === "room" && roomConnected && roomRole === "guest") {
+      sendPeer({ type: "flowIntResult", ok });
+    }
+    state.e.intTotal += 1;
+    if (ok) {
+      state.e.intOk += 1;
+      sfx("shield");
+    } else {
+      flowRuntime.skillDriftBias += 0.7;
+      sfx("alert");
+    }
+    flowRuntime.popup = null;
+    renderFlowLive();
+  }
+
+  function finishFlowRun() {
+    stopTimers();
+    state.e.running = false;
+    state.e.finished = true;
+    state.e.bestFlowSec = Math.max(state.e.bestFlowSec || 0, state.e.flowSec);
+    state.done.e = true;
+    const ratio = state.e.flowSec / 20;
+    state.week.focus = clamp(Math.round(ratio * 100), 10, 100);
+    // 跨日連動：干擾判斷失誤多，Day 04 精力真的減少
+    const missed = Math.max(0, state.e.intTotal - state.e.intOk);
+    state.week.energy = clamp(10 - Math.min(3, missed), 6, 10);
+    state.m.maxEnergy = state.week.energy;
+    recordChoice(`Day 02 心流停留 ${state.e.flowSec.toFixed(1)}s（Day 04 精力上限 ${state.week.energy}）`);
+    sfx("clear");
+    saveState();
+    renderAll();
+  }
+
+  function renderDayE(root) {
+    const pack = getPack();
+    const isRoom = state.mode === "room" && roomConnected;
+    const roleLabel = isRoom
+      ? (roomRole === "host" ? "你是房主：負責拉滑桿守住 FLOW" : "你是夥伴：負責攔截假干擾／放行真急件")
+      : (state.mode === "duo" ? "同機分工：一人管滑桿、一人點干擾通知！" : "用滑桿把方塊留在黃色 FLOW 區，同時擋掉假干擾。");
+
+    root.innerHTML = `
+      <div class="ef-plate">
+        <div class="plate-head">
+          <div>
+            <span class="ef-eyebrow">// DAY 02 │ ${escapeHtml(pack.eTaskName)}</span>
+            <h2>即時心流平衡（E）</h2>
+          </div>
+          <span class="ef-tag ${state.done.e ? "ef-tag-active" : ""}">${state.done.e ? "DONE" : "02 / 05"}</span>
+        </div>
+
+        <div class="scenario-box">${escapeHtml(roleLabel)}</div>
+
+        ${!state.e.running && !state.e.finished ? `
+          <div class="flow-arena">
+            <div class="flow-chart-wrap">${renderFlowSvg(5, 5)}</div>
+            <div>
+              <p class="muted-text" style="margin-bottom:10px;">
+                回合長度 <strong>20 秒</strong>。壓力值目前為 <strong>${state.week.stress}</strong>（越高，光點漂移越快）。
+              </p>
+              <button type="button" class="ef-btn ef-btn-primary ef-btn-lg ef-cut-btn" id="startFlowBtn" ${isRoom && roomRole === "guest" ? "disabled" : ""}>
+                ${isRoom && roomRole === "guest" ? "等待房主開始回合…" : "開始 20 秒專注回合"}
+              </button>
+            </div>
+          </div>
+        ` : ""}
+
+        ${state.e.running ? `
+          <div class="timer-bar"><div id="flowTimerFill" class="timer-fill" style="width:100%"></div></div>
+          <div class="flow-arena">
+            <div class="flow-chart-wrap">${renderFlowSvg(flowRuntime?.skill ?? 5, flowRuntime?.challenge ?? 5)}</div>
+            <div>
+              <div class="flow-stats-grid">
+                <div class="flow-stat"><span>TIME</span><strong id="liveTimeLeft" class="ef-num">20s</strong></div>
+                <div class="flow-stat"><span>FLOW</span><strong id="liveFlowSec" class="ef-num">0.0s</strong></div>
+                <div class="flow-stat in-flow"><span>ZONE</span><strong id="liveZone">FLOW</strong></div>
+              </div>
+              <label for="flowLiveSlider" class="muted-text">挑戰調節（電腦可用 ↑ / ↓ 鍵）</label>
+              <input id="flowLiveSlider" class="live-slider" type="range" min="1" max="10" step="1" value="5" ${isRoom && roomRole === "guest" ? "disabled" : ""} />
+              <div id="flowPopupSlot"></div>
+            </div>
+          </div>
+        ` : ""}
+
+        ${state.e.finished ? `
+          <div class="ef-notice">
+            <strong>實測結果：</strong>心流停留 <strong>${state.e.flowSec.toFixed(1)} / 20 秒</strong>（${Math.round(state.e.flowSec / 20 * 100)}%）；
+            干擾攔截正確 <strong>${state.e.intOk} / ${Math.max(1, state.e.intTotal)}</strong>。
+            <p>跨日連動：Day 04 可配置精力更新為 <strong>${state.week.energy} 點</strong>。</p>
+          </div>
+          ${principleHtml("e")}
+          <div class="action-row">
+            <button type="button" class="ef-btn ef-cut-btn" id="retryFlowBtn">再挑戰一次</button>
+            ${nextDayButton(1)}
+          </div>
+        ` : ""}
+      </div>
+    `;
+
+    document.getElementById("startFlowBtn")?.addEventListener("click", () => startFlowRun(false));
+    document.getElementById("retryFlowBtn")?.addEventListener("click", () => startFlowRun(false));
+    const slider = document.getElementById("flowLiveSlider");
+    if (slider) {
+      slider.addEventListener("input", () => {
+        if (flowRuntime) flowRuntime.challenge = Number(slider.value);
+      });
+    }
+    bindNextButtons(root);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 9. Day 03 — R：多回合分支對話 + 真人當事人互評（解決主觀問題！）
   // ---------------------------------------------------------------------------
   function renderDayR(root) {
-    const isDuo = state.mode === "duo";
-    const scIdx = Math.min(state.r.idx, ACR_SCENARIOS.length - 1);
-    const sc = ACR_SCENARIOS[scIdx];
-    const allDone = state.r.finished || (isDuo && state.duo.turn === 2);
-
-    const curStore = isDuo
-      ? (state.duo.turn === 0 ? state.duo.r.a : state.duo.r.b)
-      : state.r.answers;
+    const pack = getPack();
+    const chat = pack.rChat;
+    const isMulti = state.mode === "duo" || (state.mode === "room" && roomConnected);
 
     root.innerHTML = `
       <div class="ef-plate">
         <div class="plate-head">
           <div>
             <span class="ef-eyebrow">// DAY 03 │ RELATIONSHIPS &amp; ACR</span>
-            <h2>積極建構式回應實驗</h2>
+            <h2>對話分支與互評（R）</h2>
           </div>
-          <span class="ef-tag ${state.done.r ? "ef-tag-active" : ""}">${state.done.r ? "DONE" : "STEP 03"}</span>
+          <span class="ef-tag ${state.done.r ? "ef-tag-active" : ""}">${state.done.r ? "DONE" : "03 / 05"}</span>
         </div>
 
-        ${!allDone ? `
-          <div class="sub-head">
-            <h3>情境 ${scIdx + 1} / ${ACR_SCENARIOS.length}：${escapeHtml(sc.from)}</h3>
-            <span class="sub-meta">選一句你最可能真的回的話</span>
-          </div>
-          <div class="scenario-box">「${escapeHtml(sc.msg)}」</div>
-
-          <div class="option-stack">
-            ${sc.options.map((opt, oi) => {
-              const picked = curStore[sc.id] === oi;
-              return `
-                <button type="button" class="choice-card ${picked ? "selected" : ""}" data-roi="${oi}">
-                  <span>${escapeHtml(opt.text)}</span>
-                </button>
-              `;
-            }).join("")}
-          </div>
-
-          ${!isDuo && lastRFeedback && lastRFeedback.id === sc.id ? `
-            <div class="ef-notice">
-              <strong>你選的是：${escapeHtml(lastRFeedback.opt.label)}</strong>
-              <p>對方感受：${escapeHtml(lastRFeedback.opt.reply)}</p>
-              <p>原因：${escapeHtml(lastRFeedback.opt.why)}</p>
-            </div>
-            <div class="acr-matrix">
-              ${sc.options.map(o => `
-                <div class="acr-cell ${o.style === lastRFeedback.opt.style ? "picked-cell" : ""} ${o.style === "AC" ? "best-cell" : ""}">
-                  <strong>${escapeHtml(o.label)}</strong>
-                  <span>${escapeHtml(o.style === "AC" ? "最能加深關係" : o.style === "PC" ? "友善但較平淡" : o.style === "AD" ? "容易壓掉熱情" : "轉移焦點忽略對方")}</span>
-                </div>
-              `).join("")}
-            </div>
-          ` : ""}
-        ` : `
-          ${!isDuo ? `
-            <div class="ef-notice">
-              <strong>本次 ACR 辨識紀錄：</strong>
-              在 3 則日常訊息中，你選中 <strong>${countAcr(state.r.answers)} / 3</strong> 則「積極建構式回應 (ACR)」。
-            </div>
-          ` : `
-            <div class="sub-head">
-              <h3>雙人回應差異對照</h3>
-              <span class="sub-meta">討論 1 分鐘</span>
-            </div>
-            <div class="option-stack">
-              ${ACR_SCENARIOS.map(s => {
-                const oa = s.options[state.duo.r.a[s.id]];
-                const ob = s.options[state.duo.r.b[s.id]];
-                return `
-                  <div class="choice-card locked-note">
-                    <strong>${escapeHtml(s.from)}</strong>
-                    <span class="choice-meta">${escapeHtml(state.duoPlayers[0])}：${escapeHtml(oa ? oa.label : "未作答")}</span>
-                    <span class="choice-meta">${escapeHtml(state.duoPlayers[1])}：${escapeHtml(ob ? ob.label : "未作答")}</span>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-            <div class="ef-notice">
-              <strong>討論題：</strong>回想最近一次有人跟你分享好消息，你當時的反應比較靠近哪一格？如果角色對調，你希望被怎麼回應？
-            </div>
-          `}
-          ${principleHtml("r")}
-        `}
-
-        <div class="action-row">
-          <button class="ef-btn ef-cut-btn" type="button" id="retryRBtn">重新練習</button>
-          ${allDone
-            ? nextDayButton(2)
-            : (!isDuo && lastRFeedback && lastRFeedback.id === sc.id)
-              ? `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="nextRBtn">${scIdx < ACR_SCENARIOS.length - 1 ? "下一則訊息 →" : "查看原理卡"}</button>`
-              : `<span class="muted-text">點選任一句回覆查看對方反應</span>`
-          }
+        <div class="ef-seg-bar">
+          <button type="button" class="ef-seg ${state.r.phase === "npc" ? "active" : ""}" data-rphase="npc">分支模擬對話</button>
+          <button type="button" class="ef-seg ${state.r.phase === "real" ? "active" : ""}" data-rphase="real">真人出題互評${isMulti ? " ★" : ""}</button>
         </div>
+
+        ${state.r.phase === "npc" ? renderDayRNpc(chat) : renderDayRReal(isMulti)}
       </div>
     `;
 
-    root.querySelectorAll("[data-roi]").forEach(btn => {
+    root.querySelectorAll("[data-rphase]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const oi = Number(btn.dataset.roi);
-        curStore[sc.id] = oi;
-        if (isDuo) {
-          if (scIdx < ACR_SCENARIOS.length - 1) {
-            state.r.idx += 1;
-          } else if (state.duo.turn === 0) {
-            state.duo.turn = 1;
-            state.r.idx = 0;
-          } else {
-            state.duo.turn = 2;
-            state.done.r = true;
-          }
+        sfx("click");
+        state.r.phase = btn.dataset.rphase;
+        renderAll();
+      });
+    });
+
+    // NPC branching handlers
+    root.querySelectorAll("[data-rc1]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const opt = chat.r1[Number(btn.dataset.rc1)];
+        state.r.log = [
+          { who: "them", text: chat.open },
+          { who: "me", text: opt.text },
+          { who: "them", text: opt.next }
+        ];
+        state.r.temp = clamp(50 + opt.temp, 0, 100);
+        state.r.styleUsed = [opt.label];
+        if (!opt.alive) {
+          state.r.ended = true;
+          state.done.r = true;
+          state.week.trust = clamp(state.week.trust - 12, 0, 100);
+          recordChoice(`Day 03 對話提早冷場（${opt.label}）`);
+          sfx("cold");
         } else {
-          lastRFeedback = { id: sc.id, opt: sc.options[oi] };
+          state.r.turn = 1;
+          sfx(opt.style === "AC" ? "good" : "click");
         }
         saveState();
         renderAll();
       });
     });
 
-    const nextR = document.getElementById("nextRBtn");
-    if (nextR) {
-      nextR.addEventListener("click", () => {
-        if (scIdx < ACR_SCENARIOS.length - 1) {
-          state.r.idx += 1;
-          lastRFeedback = null;
-        } else {
-          state.r.finished = true;
-          state.done.r = true;
-        }
+    root.querySelectorAll("[data-rc2]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const opt = chat.r2[Number(btn.dataset.rc2)];
+        state.r.log.push({ who: "me", text: opt.text });
+        state.r.log.push({ who: "sys", text: opt.outcome });
+        state.r.temp = clamp(state.r.temp + opt.temp, 0, 100);
+        state.r.styleUsed.push(opt.label);
+        state.r.ended = true;
+        state.done.r = true;
+        const delta = opt.style === "AC" ? 12 : opt.style === "AD" ? -10 : 2;
+        state.week.trust = clamp(state.week.trust + delta, 0, 100);
+        recordChoice(`Day 03 對話結束（關係溫度 ${state.r.temp}）`);
+        sfx(opt.style === "AC" ? "clear" : "click");
         saveState();
         renderAll();
       });
-    }
+    });
 
-    document.getElementById("retryRBtn").addEventListener("click", () => {
-      state.r = { answers: {}, idx: 0, finished: false };
-      state.duo.r = { a: {}, b: {} };
-      state.duo.turn = 0;
-      lastRFeedback = null;
+    document.getElementById("resetRBtn")?.addEventListener("click", () => {
+      state.r = { ...state.r, turn: 0, temp: 50, log: [], ended: false, styleUsed: [] };
+      saveState();
+      renderAll();
+    });
+
+    // Real-person ACR handlers
+    document.getElementById("sendRealEvBtn")?.addEventListener("click", () => {
+      const txt = document.getElementById("realEvInput").value.trim();
+      if (!txt) return showToast("先寫一句真實發生的小事。");
+      state.r.realEvent = txt;
+      state.r.realReply = "";
+      state.r.realRating = 0;
+      if (state.mode === "room" && roomConnected) sendPeer({ type: "acrEvent", text: txt });
+      sfx("good");
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("sendRealReplyBtn")?.addEventListener("click", () => {
+      const txt = document.getElementById("realReplyInput").value.trim();
+      if (!txt) return showToast("寫一句你想回給對方的話。");
+      state.r.realReply = txt;
+      if (state.mode === "room" && roomConnected) sendPeer({ type: "acrReply", text: txt });
+      sfx("good");
+      saveState();
+      renderAll();
+    });
+
+    root.querySelectorAll("[data-rate]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const score = Number(btn.dataset.rate);
+        state.r.realRating = score;
+        state.week.trust = clamp(state.week.trust + (score >= 4 ? 10 : score <= 2 ? -5 : 3), 0, 100);
+        state.done.r = true;
+        if (state.mode === "room" && roomConnected) sendPeer({ type: "acrRate", score });
+        recordChoice(`Day 03 真人互評 ${score}/5 分`);
+        sfx("clear");
+        saveState();
+        renderAll();
+      });
+    });
+
+    bindNextButtons(root);
+  }
+
+  function renderDayRNpc(chat) {
+    const msgs = state.r.log.length ? state.r.log : [{ who: "them", text: chat.open }];
+    return `
+      <div class="temp-bar-wrap">
+        <span>對話信任溫度</span>
+        <div class="temp-track"><div class="temp-fill" style="width:${state.r.temp}%"></div></div>
+        <span class="ef-num">${state.r.temp}</span>
+      </div>
+      <div class="chat-log">
+        ${msgs.map(m => `<div class="chat-msg chat-${m.who}">${escapeHtml(m.text)}</div>`).join("")}
+      </div>
+      ${!state.r.ended && state.r.turn === 0 ? `
+        <div class="option-stack">
+          ${chat.r1.map((o, i) => `<button type="button" class="choice-card" data-rc1="${i}"><span>${escapeHtml(o.text)}</span></button>`).join("")}
+        </div>
+      ` : ""}
+      ${!state.r.ended && state.r.turn === 1 ? `
+        <div class="option-stack">
+          ${chat.r2.map((o, i) => `<button type="button" class="choice-card" data-rc2="${i}"><span>${escapeHtml(o.text)}</span></button>`).join("")}
+        </div>
+      ` : ""}
+      ${state.r.ended ? `
+        <div class="ef-notice">
+          <strong>這次對話使用的風格：</strong>${escapeHtml(state.r.styleUsed.join(" → "))}
+          <p>跨日影響：目前關係信任 <strong>${state.week.trust}</strong>（≥ 60 時 Day 05 演練會解鎖夥伴支援）。</p>
+        </div>
+        <div class="acr-matrix">
+          <div class="acr-cell ${state.r.styleUsed.includes("積極建構") ? "picked-cell" : ""}"><strong>積極建構</strong><br/>呼應情緒＋問細節</div>
+          <div class="acr-cell ${state.r.styleUsed.includes("被動建構") ? "picked-cell" : ""}"><strong>被動建構</strong><br/>安全肯定但較平淡</div>
+          <div class="acr-cell ${state.r.styleUsed.includes("積極破壞") ? "picked-cell" : ""}"><strong>積極破壞</strong><br/>澆冷水易冷場結束</div>
+          <div class="acr-cell ${state.r.styleUsed.includes("被動破壞") ? "picked-cell" : ""}"><strong>被動破壞</strong><br/>轉移話題忽略對方</div>
+        </div>
+        ${principleHtml("r")}
+        <div class="action-row">
+          <button type="button" class="ef-btn ef-cut-btn" id="resetRBtn">回溯試另一句回覆</button>
+          ${nextDayButton(2)}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  function renderDayRReal(isMulti) {
+    const isGuest = state.mode === "room" && roomConnected && roomRole === "guest";
+    return `
+      <div class="scenario-box">
+        ${isMulti ? "沒有標準答案！由<strong>當事人本人</strong>決定這句回覆有沒有讓他覺得被聽見。" : "也可以一人先寫自己的真實近況，再切換成朋友的視角練習回覆。"}
+      </div>
+      ${!state.r.realEvent ? `
+        <div class="form-row">
+          <label for="realEvInput">1. 寫下 1 件今天真的發生的好事或煩惱</label>
+          <input id="realEvInput" type="text" maxlength="90" placeholder="例如：今天主管稱讚我報表清楚，但我其實超怕下一版改爆" />
+        </div>
+        <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="sendRealEvBtn">送出真實情境${state.mode === "room" && roomConnected ? "到對方手機" : ""}</button>
+      ` : `
+        <div class="chat-log">
+          <div class="chat-msg chat-them">「${escapeHtml(state.r.realEvent)}」</div>
+          ${state.r.realReply ? `<div class="chat-msg chat-me">${escapeHtml(state.r.realReply)}</div>` : ""}
+        </div>
+        ${!state.r.realReply ? `
+          <div class="form-row">
+            <label for="realReplyInput">2. 由「${escapeHtml(state.players[1])}」回一句話</label>
+            <input id="realReplyInput" type="text" maxlength="100" placeholder="試著先呼應情緒，再問一個具體細節…" />
+          </div>
+          <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="sendRealReplyBtn">送出回覆</button>
+        ` : !state.r.realRating ? `
+          <div class="ef-notice">
+            <strong>3. 由當事人評分：這句話有多讓你覺得「被聽見／被接住」？</strong>
+            <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;">
+              ${[1, 2, 3, 4, 5].map(n => `<button type="button" class="ef-btn ef-cut-btn" data-rate="${n}" ${isGuest ? "disabled" : ""}>${n} 分</button>`).join("")}
+            </div>
+          </div>
+        ` : `
+          <div class="ef-notice"><strong>真人回饋完成：${state.r.realRating} / 5 分。</strong>這比任何系統評分都真實。</div>
+          ${principleHtml("r")}
+          <div class="action-row">${nextDayButton(2)}</div>
+        `}
+      `}
+    `;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. Day 04 — M：動態個人價值一致率 ＋ 突發界線事件
+  // ---------------------------------------------------------------------------
+  function calcAlignment() {
+    let total = 0;
+    let aligned = 0;
+    for (const id of state.m.tasks) {
+      const t = M_TASKS.find(x => x.id === id);
+      if (!t) continue;
+      total += t.cost;
+      if (t.values.some(v => state.m.values.includes(v))) aligned += t.cost;
+    }
+    return { total, aligned, pct: total ? Math.round((aligned / total) * 100) : 0 };
+  }
+
+  function renderDayM(root) {
+    const pack = getPack();
+    const maxE = state.m.maxEnergy || state.week.energy || 10;
+    const stats = calcAlignment();
+
+    root.innerHTML = `
+      <div class="ef-plate">
+        <div class="plate-head">
+          <div>
+            <span class="ef-eyebrow">// DAY 04 │ MEANING &amp; BOUNDARIES</span>
+            <h2>價值與界線取捨（M）</h2>
+          </div>
+          <span class="ef-tag ${state.done.m ? "ef-tag-active" : ""}">${state.done.m ? "DONE" : "04 / 05"}</span>
+        </div>
+
+        <div class="scenario-box">
+          承接 Day 02 專注狀況，你今天可用精力為 <strong>${maxE} 點</strong>。系統<strong>只用你自己選的 2 個價值</strong>來計算一致率。
+        </div>
+
+        <div class="sub-head"><h3>1. 先選 2 個你現階段最重視的價值</h3><span class="sub-meta">${state.m.values.length} / 2</span></div>
+        <div class="value-chips">
+          ${M_VALUES.map(v => `<button type="button" class="echo-chip ${state.m.values.includes(v.id) ? "picked" : ""}" data-mval="${v.id}" ${state.m.submitted ? "disabled" : ""}>${escapeHtml(v.label)}</button>`).join("")}
+        </div>
+
+        <div class="sub-head"><h3>2. 分配 ${maxE} 點精力</h3><span class="sub-meta">${stats.total} / ${maxE}</span></div>
+        <div class="energy-meter">
+          <strong class="ef-num">ENERGY</strong>
+          <div class="energy-pips">
+            ${Array.from({ length: maxE }, (_, i) => {
+              const cls = ["energy-pip"];
+              if (i < stats.total) cls.push(state.m.submitted && i < stats.aligned ? "aligned" : "used");
+              return `<span class="${cls.join(" ")}"></span>`;
+            }).join("")}
+          </div>
+        </div>
+        <div class="option-stack">
+          ${M_TASKS.map(t => {
+            const sel = state.m.tasks.includes(t.id);
+            const matched = t.values.some(v => state.m.values.includes(v));
+            return `
+              <button type="button" class="choice-card ${sel ? (state.m.submitted && matched ? "locked-correct" : "selected") : ""}" data-mtask="${t.id}" ${state.m.submitted ? "disabled" : ""}>
+                <span>${escapeHtml(t.text)}</span>
+                <span class="choice-meta">消耗 ${t.cost} 點${state.m.submitted ? ` │ ${matched ? "✓ 對齊你的選擇" : "— 不在你這次選的 2 項裡"}` : ""}</span>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        ${state.m.values.length === 2 && stats.total > 0 ? `
+          <div class="sub-head"><h3>3. 突發界線事件</h3><span class="sub-meta">必選</span></div>
+          <div class="int-popup">
+            <div class="int-head"><span>// INTERRUPT</span><span>界線選擇</span></div>
+            <p>${escapeHtml(pack.mBoundary.msg)}</p>
+            <div class="option-stack">
+              ${pack.mBoundary.opts.map(o => `
+                <button type="button" class="choice-card ${state.m.boundaryChoice === o.id ? "selected" : ""}" data-mb="${o.id}" ${state.m.submitted ? "disabled" : ""}>
+                  <span>${escapeHtml(o.label)}</span>
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        ` : ""}
+
+        ${state.m.submitted ? `
+          <div class="ef-notice">
+            <strong>你的價值一致率：${state.m.alignPct}%</strong>（${stats.aligned}/${stats.total} 點）
+            <p>${escapeHtml(pack.mBoundary.opts.find(o => o.id === state.m.boundaryChoice)?.note || "")}</p>
+          </div>
+          ${principleHtml("m")}
+        ` : ""}
+
+        <div class="action-row">
+          ${state.m.submitted
+            ? `<button class="ef-btn ef-cut-btn" type="button" id="retryMBtn">重新取捨</button>${nextDayButton(3)}`
+            : `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="submitMBtn" ${state.m.values.length !== 2 || stats.total === 0 || !state.m.boundaryChoice ? "disabled" : ""}>結算 Day 04</button>`
+          }
+        </div>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-mval]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sfx("click");
+        const id = btn.dataset.mval;
+        const pos = state.m.values.indexOf(id);
+        if (pos >= 0) state.m.values.splice(pos, 1);
+        else if (state.m.values.length < 2) state.m.values.push(id);
+        else showToast("最多選 2 個核心價值。");
+        saveState();
+        renderAll();
+      });
+    });
+
+    root.querySelectorAll("[data-mtask]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.mtask;
+        const t = M_TASKS.find(x => x.id === id);
+        const pos = state.m.tasks.indexOf(id);
+        if (pos >= 0) state.m.tasks.splice(pos, 1);
+        else if (stats.total + t.cost <= maxE) state.m.tasks.push(id);
+        else showToast("精力不足，這就是取捨。");
+        sfx("click");
+        saveState();
+        renderAll();
+      });
+    });
+
+    root.querySelectorAll("[data-mb]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        sfx("click");
+        state.m.boundaryChoice = btn.dataset.mb;
+        saveState();
+        renderAll();
+      });
+    });
+
+    document.getElementById("submitMBtn")?.addEventListener("click", () => {
+      const res = calcAlignment();
+      const b = pack.mBoundary.opts.find(o => o.id === state.m.boundaryChoice);
+      state.m.alignPct = res.pct;
+      state.m.submitted = true;
+      state.done.m = true;
+      if (b) {
+        state.week.energy = clamp(maxE - res.total + Math.max(0, b.energy) + 5, 2, 10);
+        state.week.trust = clamp(state.week.trust + b.trust, 0, 100);
+        state.week.stress = clamp(state.week.stress + b.stress, 0, 100);
+      }
+      recordChoice(`Day 04 價值一致率 ${res.pct}%（${state.m.boundaryChoice === "negotiate" ? "協商界線" : state.m.boundaryChoice === "accept" ? "硬吞負荷" : "明確拒絕"}）`);
+      sfx("clear");
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("retryMBtn")?.addEventListener("click", () => {
+      state.m = { values: [], tasks: [], boundaryChoice: null, submitted: false, alignPct: 0, maxEnergy: state.m.maxEnergy };
       saveState();
       renderAll();
     });
     bindNextButtons(root);
   }
 
-  function countAcr(ansMap) {
-    return ACR_SCENARIOS.filter(s => {
-      const idx = ansMap[s.id];
-      return idx !== undefined && s.options[idx]?.style === "AC";
-    }).length;
+  // ---------------------------------------------------------------------------
+  // 11. Day 05 — A：WOOP 結構檢查 ＋ 15 秒阻礙實戰演練！
+  // ---------------------------------------------------------------------------
+  function checkPlanStructure(plan) {
+    const p = plan.trim();
+    const hasTrigger = /如果|當|每當|一旦/.test(p);
+    const hasAction = /就|先|立刻|馬上/.test(p);
+    return hasTrigger && hasAction && p.length >= 10;
   }
 
-  // ---------------------------------------------------------------------------
-  // 7. Day 04 — M：有限精力 × 核心價值配置表
-  // ---------------------------------------------------------------------------
-  const MAX_ENERGY = 10;
+  function startDrill() {
+    stopTimers();
+    const backup = state.week.trust >= 60;
+    const threats = [
+      state.a.obstacle.trim(),
+      "「算了啦，明天精神好再開始」",
+      "「只做 5 分鐘根本沒差，不如不做」",
+      backup ? "「夥伴私訊提醒你：先一起開個頭？」" : "「好累喔，滑一下手機再動」"
+    ];
+    drillRuntime = {
+      timeLeft: 15,
+      idx: 0,
+      threats,
+      defended: 0,
+      total: threats.length,
+      backup
+    };
+    sfx("click");
+    renderAll();
 
-  function calcAlignment(values, taskIds) {
-    let total = 0;
-    let aligned = 0;
-    for (const id of taskIds) {
-      const t = M_TASKS.find(x => x.id === id);
-      if (!t) continue;
-      total += t.cost;
-      if (t.values.some(v => values.includes(v))) aligned += t.cost;
-    }
-    return { total, aligned, pct: total ? Math.round((aligned / total) * 100) : 0 };
+    trackInterval(() => {
+      if (!drillRuntime) return;
+      drillRuntime.timeLeft = Math.max(0, +(drillRuntime.timeLeft - 0.1).toFixed(1));
+      const tEl = document.getElementById("drillTimer");
+      if (tEl) tEl.textContent = `${drillRuntime.timeLeft.toFixed(0)}s`;
+      const fEl = document.getElementById("drillBar");
+      if (fEl) fEl.style.width = `${(drillRuntime.timeLeft / 15) * 100}%`;
+      if (drillRuntime.timeLeft <= 0) finishDrill();
+    }, 100);
   }
 
-  function renderDayM(root) {
-    const isDuo = state.mode === "duo";
-    const isReveal = isDuo && state.duo.turn === 2;
-    const curTasks = isDuo
-      ? (state.duo.turn === 0 ? state.duo.m.a : state.duo.m.b)
-      : state.m.tasks;
-    const stats = calcAlignment(state.m.values, curTasks);
-    const showResult = isDuo ? isReveal : state.m.submitted;
-
-    root.innerHTML = `
-      <div class="ef-plate">
-        <div class="plate-head">
-          <div>
-            <span class="ef-eyebrow">// DAY 04 │ MEANING &amp; VALUES</span>
-            <h2>精力與價值對齊表</h2>
-          </div>
-          <span class="ef-tag ${state.done.m ? "ef-tag-active" : ""}">${state.done.m ? "DONE" : "STEP 04"}</span>
-        </div>
-
-        <div class="scenario-box">
-          <strong>週四晚上</strong>：扣掉白天必須做的事，你今天只剩 <strong>10 點精力</strong>。先選出 <strong>2 個你現階段最在乎的價值</strong>，再決定精力要放進哪些事。
-        </div>
-
-        <div class="sub-head">
-          <h3>1. 選 2 個你最重視的價值</h3>
-          <span class="sub-meta">已選 ${state.m.values.length} / 2</span>
-        </div>
-        <div class="value-chips">
-          ${M_VALUES.map(v => `
-            <button type="button" class="echo-chip ${state.m.values.includes(v.id) ? "picked" : ""}" data-val="${v.id}" ${showResult ? "disabled" : ""}>
-              ${escapeHtml(v.label)}
-            </button>
-          `).join("")}
-        </div>
-
-        ${!isReveal ? `
-          <div class="sub-head">
-            <h3>2. 配置 10 點精力</h3>
-            <span class="sub-meta">已用 ${stats.total} / ${MAX_ENERGY}</span>
-          </div>
-          <div class="energy-meter">
-            <strong class="ef-num">ENERGY</strong>
-            <div class="energy-pips">
-              ${Array.from({ length: MAX_ENERGY }, (_, i) => {
-                const cls = ["energy-pip"];
-                if (i < stats.total) cls.push(showResult && i < stats.aligned ? "aligned" : "used");
-                return `<span class="${cls.join(" ")}"></span>`;
-              }).join("")}
-            </div>
-            <span class="sub-meta">剩 ${MAX_ENERGY - stats.total}</span>
-          </div>
-          <div class="option-stack">
-            ${M_TASKS.map(t => {
-              const sel = curTasks.includes(t.id);
-              const matched = t.values.some(v => state.m.values.includes(v));
-              return `
-                <button type="button" class="choice-card ${sel ? (showResult && matched ? "locked-correct" : "selected") : ""}" data-tid="${t.id}" ${!isDuo && state.m.submitted ? "disabled" : ""}>
-                  <span>${escapeHtml(t.text)}</span>
-                  <span class="choice-meta">消耗 ${t.cost} 點${showResult ? ` │ ${matched ? "✓ 對齊核心價值" : t.values.length === 0 ? "× 低意義消耗" : "— 與此次選的價值不同"}` : ""}</span>
-                </button>
-              `;
-            }).join("")}
-          </div>
-        ` : `
-          <div class="sub-head">
-            <h3>雙人配置對照</h3>
-            <span class="sub-meta">討論 1 分鐘</span>
-          </div>
-          <div class="option-stack">
-            ${M_TASKS.filter(t => state.duo.m.a.includes(t.id) || state.duo.m.b.includes(t.id)).map(t => `
-              <div class="choice-card locked-note">
-                <span>${escapeHtml(t.text)}（${t.cost} 點）</span>
-                <span class="choice-meta">
-                  ${state.duo.m.a.includes(t.id) ? `[${escapeHtml(state.duoPlayers[0])}] ` : ""}
-                  ${state.duo.m.b.includes(t.id) ? `[${escapeHtml(state.duoPlayers[1])}] ` : ""}
-                  │ ${t.values.length === 0 ? "純消耗" : t.values.map(v => M_VALUES.find(x => x.id === v)?.label).join("、")}
-                </span>
-              </div>
-            `).join("")}
-          </div>
-          <div class="ef-notice">
-            <strong>討論題：</strong>你們有把有限精力放進「純消耗」嗎？實際生活中，哪一件低意義的事其實可以拒絕或縮短？
-          </div>
-        `}
-
-        ${!isDuo && state.m.submitted ? `
-          <div class="ef-notice">
-            <strong>價值一致率：${state.m.alignPct}%</strong>（${stats.aligned} / ${stats.total} 點精力對齊你選的核心價值）
-            <p>${state.m.alignPct >= 70 ? "配置相當聚焦：你的時間真的花在自己在乎的事上。" : "注意到嗎？有不少精力流進了消耗型任務或偏離核心價值的事情。"}</p>
-          </div>
-        ` : ""}
-
-        ${showResult ? principleHtml("m") : ""}
-
-        <div class="action-row">
-          ${showResult
-            ? `<button class="ef-btn ef-cut-btn" type="button" id="retryMBtn">重新配置</button>${nextDayButton(3)}`
-            : isDuo
-              ? `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="submitDuoMBtn" ${state.m.values.length !== 2 || stats.total === 0 ? "disabled" : ""}>${state.duo.turn === 0 ? "鎖定並交給對方" : "揭曉兩人配置"}</button>`
-              : `<button class="ef-btn ef-btn-primary ef-cut-btn" type="button" id="submitMBtn" ${state.m.values.length !== 2 || stats.total === 0 ? "disabled" : ""}>計算價值一致率</button>`
-          }
-        </div>
-      </div>
-    `;
-
-    root.querySelectorAll("[data-val]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.val;
-        const pos = state.m.values.indexOf(id);
-        if (pos >= 0) state.m.values.splice(pos, 1);
-        else if (state.m.values.length < 2) state.m.values.push(id);
-        else showToast("先選 2 個最重視的價值就好。");
-        saveState();
-        renderAll();
-      });
-    });
-
-    root.querySelectorAll("[data-tid]").forEach(btn => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.tid;
-        const t = M_TASKS.find(x => x.id === id);
-        const pos = curTasks.indexOf(id);
-        if (pos >= 0) curTasks.splice(pos, 1);
-        else if (stats.total + t.cost <= MAX_ENERGY) curTasks.push(id);
-        else showToast("剩餘精力不夠，這就是真實的取捨！");
-        saveState();
-        renderAll();
-      });
-    });
-
-    const subM = document.getElementById("submitMBtn");
-    if (subM) {
-      subM.addEventListener("click", () => {
-        const res = calcAlignment(state.m.values, state.m.tasks);
-        state.m.alignPct = res.pct;
-        state.m.used = res.total;
-        state.m.submitted = true;
-        state.done.m = true;
-        saveState();
-        renderAll();
-      });
+  function finishDrill() {
+    if (!drillRuntime) return;
+    const d = drillRuntime;
+    stopTimers();
+    state.a.drillDone = true;
+    state.a.drillDefended = d.defended;
+    state.a.drillTotal = d.total;
+    state.done.a = true;
+    if (state.mode === "room" && roomConnected) {
+      sendPeer({ type: "woopCard", n: state.players[roomRole === "host" ? 0 : 1], w: state.a.wish, p: state.a.plan });
     }
-
-    const subDuoM = document.getElementById("submitDuoMBtn");
-    if (subDuoM) {
-      subDuoM.addEventListener("click", () => {
-        if (state.duo.turn === 0) state.duo.turn = 1;
-        else {
-          state.duo.turn = 2;
-          state.done.m = true;
-        }
-        saveState();
-        renderAll();
-      });
-    }
-
-    const retryM = document.getElementById("retryMBtn");
-    if (retryM) {
-      retryM.addEventListener("click", () => {
-        state.m = { values: [], tasks: [], submitted: false, alignPct: 0, used: 0 };
-        state.duo.m = { a: [], b: [] };
-        state.duo.turn = 0;
-        saveState();
-        renderAll();
-      });
-    }
-    bindNextButtons(root);
+    recordChoice(`Day 05 演練攔截 ${d.defended}/${d.total} 個阻礙`);
+    sfx("clear");
+    saveState();
+    renderAll();
   }
 
-  // ---------------------------------------------------------------------------
-  // 8. Day 05 — A：WOOP 行動拆解台
-  // ---------------------------------------------------------------------------
   function renderDayA(root) {
-    const canGen = state.a.wish.trim() && state.a.outcome.trim() && state.a.obstacle.trim() && state.a.plan.trim();
+    const structOk = checkPlanStructure(state.a.plan);
+    const canStart = state.a.wish.trim() && state.a.obstacle.trim() && state.a.plan.trim();
 
     root.innerHTML = `
       <div class="ef-plate">
         <div class="plate-head">
           <div>
             <span class="ef-eyebrow">// DAY 05 │ ACCOMPLISHMENT &amp; WOOP</span>
-            <h2>WOOP 行動拆解台</h2>
+            <h2>WOOP 實戰演練（A）</h2>
           </div>
-          <span class="ef-tag ${state.done.a ? "ef-tag-active" : ""}">${state.done.a ? "DONE" : "STEP 05"}</span>
+          <span class="ef-tag ${state.done.a ? "ef-tag-active" : ""}">${state.done.a ? "DONE" : "05 / 05"}</span>
         </div>
 
-        <div class="scenario-box">
-          <strong>週五收尾</strong>：挑一個你真的常拖延的目標（可直接點下方範本修改），把它寫成一張<strong>遇阻礙就能立刻執行</strong>的 <code>If-Then</code> 行動卡，而不是喊口號。
-        </div>
+        ${!drillRuntime ? `
+          <div class="value-chips" style="margin-bottom:10px;">
+            ${WOOP_TEMPLATES.map((t, i) => `<button type="button" class="echo-chip" data-wtpl="${i}">套用：${escapeHtml(t.name)}</button>`).join("")}
+          </div>
+          <div class="woop-step">
+            <div class="woop-step-head"><span class="ef-tag">W</span><strong>具體願望</strong></div>
+            <input id="wWish" type="text" maxlength="70" value="${escapeHtml(state.a.wish)}" placeholder="例如：這週運動 3 次各 20 分鐘" />
+          </div>
+          <div class="woop-step">
+            <div class="woop-step-head"><span class="ef-tag">O</span><strong>最常卡住的內在阻礙</strong></div>
+            <input id="wObs" type="text" maxlength="70" value="${escapeHtml(state.a.obstacle)}" placeholder="例如：下班太累只想躺床滑手機" />
+          </div>
+          <div class="woop-step">
+            <div class="woop-step-head"><span class="ef-tag ef-tag-active">P</span><strong>If-Then 計畫（必須含「如果…我就…」）</strong></div>
+            <input id="wPlan" type="text" maxlength="90" value="${escapeHtml(state.a.plan)}" placeholder="如果一回家想躺床，我就先換鞋去樓下走 5 分鐘。" />
+            <p class="muted-text" style="margin-top:4px;">結構檢核：${structOk ? "✓ 含明確觸發與具體行動" : "提示：請寫入「如果…我就先…」才會更好執行"}</p>
+          </div>
 
-        <div class="value-chips" style="margin-bottom:12px;">
-          ${WOOP_TEMPLATES.map((tpl, i) => `
-            <button type="button" class="echo-chip" data-tpl="${i}">套用：${escapeHtml(tpl.name)}</button>
-          `).join("")}
-        </div>
-
-        <div class="woop-grid">
-          <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag">W</span><strong>Wish 具體願望（這週內能檢核）</strong></div>
-            <input id="woopW" type="text" maxlength="70" placeholder="例如：這週運動 3 次，每次 20 分鐘" value="${escapeHtml(state.a.wish)}" />
-          </div>
-          <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag">O</span><strong>Outcome 最直接的好結果</strong></div>
-            <input id="woopO" type="text" maxlength="70" placeholder="例如：白天精神更穩、晚上比較好睡" value="${escapeHtml(state.a.outcome)}" />
-          </div>
-          <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag">O</span><strong>Obstacle 最常卡住你的「內在」阻礙</strong></div>
-            <input id="woopB" type="text" maxlength="80" placeholder="例如：下班太累想躺床滑手機" value="${escapeHtml(state.a.obstacle)}" />
-          </div>
-          <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag ef-tag-active">P</span><strong>Plan（如果……我就先做……）</strong></div>
-            <input id="woopP" type="text" maxlength="90" placeholder="如果一回家想躺床，我就先換鞋去樓下走 5 分鐘。" value="${escapeHtml(state.a.plan)}" />
-          </div>
-        </div>
-
-        ${state.a.generated ? `
-          <div class="woop-card-out">
-            <span class="ef-eyebrow">// YOUR ACTION CARD</span>
-            <p><strong>W 願望：</strong>${escapeHtml(state.a.wish)}</p>
-            <p><strong>O 結果：</strong>${escapeHtml(state.a.outcome)}</p>
-            <p><strong>O 阻礙：</strong>${escapeHtml(state.a.obstacle)}</p>
-            <p><strong>P 計畫：</strong>${escapeHtml(state.a.plan)}</p>
-            <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
-              <button type="button" class="ef-btn ef-cut-btn" id="copyWoopBtn">複製文字帶走</button>
-              <button type="button" class="ef-btn ef-cut-btn" id="shareWoopBtn">編成分享碼給朋友</button>
+          ${state.a.drillDone ? `
+            <div class="ef-notice">
+              <strong>演練完成：成功反制 ${state.a.drillDefended} / ${state.a.drillTotal} 個內在阻礙。</strong>
+              <p>${state.week.trust >= 60 ? "✓ 因 Day 03 累積了高信任，你的夥伴也在最後一刻支援了你！" : "提醒：關係信任 ≥ 60 時，夥伴會在演練中給你額外支援。"}</p>
             </div>
-          </div>
-          ${principleHtml("a")}
-        ` : ""}
+            ${principleHtml("a")}
+          ` : ""}
 
-        <div class="action-row">
-          <button id="genWoopBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button" ${canGen ? "" : "disabled"}>產生我的 WOOP 行動卡</button>
-          ${state.a.generated ? nextDayButton(4) : `<span class="muted-text">填完 4 格即可產生真實行動卡</span>`}
-        </div>
+          <div class="action-row">
+            <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="startDrillBtn" ${canStart ? "" : "disabled"}>開始 15 秒阻礙演練</button>
+            ${state.a.drillDone ? nextDayButton(4) : `<span class="muted-text">填完後用你的計畫親自擋過阻礙</span>`}
+          </div>
+        ` : `
+          <div class="drill-arena">
+            <div class="sub-head" style="margin-top:0;">
+              <span class="ef-eyebrow">// OBSTACLE ${drillRuntime.idx + 1} / ${drillRuntime.total}</span>
+              <strong id="drillTimer" class="ef-num">${drillRuntime.timeLeft.toFixed(0)}s</strong>
+            </div>
+            <div class="timer-bar"><div id="drillBar" class="timer-fill" style="width:${(drillRuntime.timeLeft / 15) * 100}%"></div></div>
+            <div class="drill-threat">${escapeHtml(drillRuntime.threats[drillRuntime.idx])}</div>
+            <button type="button" class="ef-btn ef-btn-primary ef-cut-btn drill-shield" id="fireShieldBtn">
+              啟動：${escapeHtml(state.a.plan)}
+            </button>
+          </div>
+        `}
       </div>
     `;
 
-    root.querySelectorAll("[data-tpl]").forEach(btn => {
+    root.querySelectorAll("[data-wtpl]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const tpl = WOOP_TEMPLATES[Number(btn.dataset.tpl)];
-        state.a = { wish: tpl.wish, outcome: tpl.outcome, obstacle: tpl.obstacle, plan: tpl.plan, generated: false };
+        const t = WOOP_TEMPLATES[Number(btn.dataset.wtpl)];
+        state.a = { ...state.a, wish: t.wish, outcome: t.outcome, obstacle: t.obstacle, plan: t.plan, drillDone: false };
+        sfx("click");
         saveState();
         renderAll();
       });
     });
 
     const sync = (id, key) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      el.addEventListener("input", () => {
-        state.a[key] = el.value;
-        const ok = state.a.wish.trim() && state.a.outcome.trim() && state.a.obstacle.trim() && state.a.plan.trim();
-        document.getElementById("genWoopBtn").disabled = !ok;
+      document.getElementById(id)?.addEventListener("input", (e) => {
+        state.a[key] = e.target.value;
         saveState();
+        const btn = document.getElementById("startDrillBtn");
+        if (btn) btn.disabled = !(state.a.wish.trim() && state.a.obstacle.trim() && state.a.plan.trim());
       });
     };
-    sync("woopW", "wish");
-    sync("woopO", "outcome");
-    sync("woopB", "obstacle");
-    sync("woopP", "plan");
+    sync("wWish", "wish");
+    sync("wObs", "obstacle");
+    sync("wPlan", "plan");
 
-    document.getElementById("genWoopBtn").addEventListener("click", () => {
-      state.a.generated = true;
-      state.done.a = true;
-      saveState();
-      renderAll();
+    document.getElementById("startDrillBtn")?.addEventListener("click", startDrill);
+    document.getElementById("fireShieldBtn")?.addEventListener("click", () => {
+      if (!drillRuntime) return;
+      drillRuntime.defended += 1;
+      drillRuntime.idx += 1;
+      sfx("shield");
+      if (drillRuntime.idx >= drillRuntime.total) finishDrill();
+      else renderAll();
     });
-
-    const copyBtn = document.getElementById("copyWoopBtn");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", async () => {
-        const txt = `【WOOP 行動卡】\nW 願望：${state.a.wish}\nO 結果：${state.a.outcome}\nO 阻礙：${state.a.obstacle}\nP 計畫：${state.a.plan}`;
-        try {
-          await navigator.clipboard.writeText(txt);
-          showToast("已複製行動卡文字。");
-        } catch {
-          showToast("複製受限，請開啟報告中的分享碼複製。");
-        }
-      });
-    }
-
-    const shareBtn = document.getElementById("shareWoopBtn");
-    if (shareBtn) {
-      shareBtn.addEventListener("click", () => openReportTab("share"));
-    }
 
     bindNextButtons(root);
   }
@@ -1160,21 +1509,26 @@
   function bindNextButtons(root) {
     root.querySelectorAll("[data-go-day]").forEach(btn => {
       btn.addEventListener("click", () => {
-        state.activeDay = Number(btn.dataset.goDay);
-        state.duo.turn = 0;
-        lastEFeedback = "";
-        lastRFeedback = null;
-        saveState();
-        renderAll();
+        sfx("click");
+        goDay(Number(btn.dataset.goDay));
       });
     });
-    const fin = document.getElementById("openFinalReportBtn");
-    if (fin) fin.addEventListener("click", () => openReportTab("summary"));
+    document.getElementById("openEndingBtn")?.addEventListener("click", () => openReportTab("summary"));
   }
 
   // ---------------------------------------------------------------------------
-  // 9. 總結報告與 LAB-... 行動卡分享碼
+  // 12. 多結局結算 & 分享碼編解碼
   // ---------------------------------------------------------------------------
+  function computeEnding() {
+    const { stress, focus, trust } = state.week;
+    const align = state.m.alignPct;
+    if (stress >= 65) return { title: "高壓硬撐週", desc: "事情有推進，但壓力一直沒降下來。關鍵原因是忽略了歸因緩衝或硬吞額外負荷。" };
+    if (trust >= 65 && focus >= 55 && align >= 65) return { title: "穩健共振週", desc: "你兼顧了專注、人際信任與自己的核心價值，是一組可長期複製的節奏。" };
+    if (state.m.boundaryChoice === "accept" && align < 60) return { title: "討好過載週", desc: "你顧好了別人，但自己的重要價值只分配到一半不到；試著練習協商界線。" };
+    if (trust < 45) return { title: "孤軍奮戰週", desc: "專注靠自己硬撐，但缺乏關係支持。下次分享或回應時試著多留一句提問。" };
+    return { title: "探索調整週", desc: "五個面向各有亮點與可調整處；直接看下面哪兩項數據最值得下週先微調。" };
+  }
+
   function encodeShare(payload) {
     const bytes = new TextEncoder().encode(JSON.stringify(payload));
     let bin = "";
@@ -1185,7 +1539,7 @@
   function decodeShare(raw) {
     const clean = String(raw || "").trim();
     if (!clean.startsWith("LAB-") || clean.length < 10 || clean.length > MAX_CODE_LEN) {
-      throw new Error("分享碼格式不正確（需以 LAB- 開頭且未截斷）。");
+      throw new Error("分享碼格式錯誤（需以 LAB- 開頭）。");
     }
     let b64 = clean.slice(4).replace(/-/g, "+").replace(/_/g, "/");
     if (!/^[A-Za-z0-9+/]+$/.test(b64)) throw new Error("分享碼包含無效字元。");
@@ -1193,9 +1547,7 @@
     const bin = atob(b64);
     const bytes = Uint8Array.from(bin, ch => ch.charCodeAt(0));
     const data = JSON.parse(new TextDecoder().decode(bytes));
-    if (!data || data.v !== 1 || typeof data.p !== "string" || !data.p.trim()) {
-      throw new Error("分享碼內容缺失或版本不相容。");
-    }
+    if (!data || data.v !== 1 || typeof data.p !== "string" || !data.p.trim()) throw new Error("分享碼內容缺失。");
     return {
       v: 1,
       n: typeof data.n === "string" && data.n.trim() ? data.n.trim().slice(0, 12) : "同行者",
@@ -1205,45 +1557,29 @@
   }
 
   function renderReportSummary() {
+    const ending = computeEnding();
     const el = document.getElementById("rtabSummary");
-    const rows = [
-      { code: "P", title: "三件好事與歸因", val: state.done.p ? (state.mode === "duo" ? "雙人完成" : `命中 ${state.p.goodHits}/3 │ 歸因 ${state.p.causeHits}`) : "未完成" },
-      { code: "E", title: "心流通道與干擾判斷", val: state.done.e ? `通道 ${state.e.flowHits}/2 │ 干擾 ${state.e.intHits}/3` : "未完成" },
-      { code: "R", title: "積極建構式回應 (ACR)", val: state.done.r ? (state.mode === "duo" ? "雙人完成" : `${countAcr(state.r.answers)}/3`) : "未完成" },
-      { code: "M", title: "精力 × 價值一致率", val: state.done.m ? (state.mode === "duo" ? "雙人完成" : `${state.m.alignPct}%`) : "未完成" },
-      { code: "A", title: "WOOP 行動卡", val: state.done.a ? "已產生" : "未完成" }
-    ];
     el.innerHTML = `
-      <div class="report-rows">
-        ${rows.map(r => `
-          <div class="report-row">
-            <span class="ef-tag ${r.val !== "未完成" ? "ef-tag-active" : ""}">${r.code}</span>
-            <span>${r.title}</span>
-            <span class="r-val">${escapeHtml(r.val)}</span>
-          </div>
-        `).join("")}
+      <div class="ending-box">
+        <span class="ef-eyebrow">// WEEK ENDING │ ${escapeHtml(getPack().name)}</span>
+        <h4>${escapeHtml(ending.title)}</h4>
+        <p class="muted-text">${escapeHtml(ending.desc)}</p>
       </div>
-      ${state.a.generated ? `
-        <div class="ef-notice">
-          <strong>你的本週行動卡</strong>
-          <p>${escapeHtml(state.a.plan)}</p>
-        </div>
-      ` : `<div class="ef-notice">完成 Day 05（A）後，這裡會顯示你這週具體要執行的一句 If-Then 計畫。</div>`}
+      <div class="report-rows">
+        <div class="report-row"><span class="ef-tag ${state.done.p ? "ef-tag-active" : ""}">P</span><span>快篩與具體歸因</span><span class="r-val">${state.done.p ? `${state.p.hits} / ${state.p.causeHits}` : "—"}</span></div>
+        <div class="report-row"><span class="ef-tag ${state.done.e ? "ef-tag-active" : ""}">E</span><span>心流停留秒數</span><span class="r-val">${state.done.e ? `${state.e.flowSec.toFixed(1)}s` : "—"}</span></div>
+        <div class="report-row"><span class="ef-tag ${state.done.r ? "ef-tag-active" : ""}">R</span><span>關係信任值</span><span class="r-val">${state.week.trust}</span></div>
+        <div class="report-row"><span class="ef-tag ${state.done.m ? "ef-tag-active" : ""}">M</span><span>個人價值一致率</span><span class="r-val">${state.done.m ? `${state.m.alignPct}%` : "—"}</span></div>
+        <div class="report-row"><span class="ef-tag ${state.done.a ? "ef-tag-active" : ""}">A</span><span>阻礙實戰攔截</span><span class="r-val">${state.done.a ? `${state.a.drillDefended}/${state.a.drillTotal}` : "—"}</span></div>
+      </div>
+      ${state.choicesLog.length ? `<div class="ef-notice"><strong>本週關鍵決定：</strong>${state.choicesLog.slice(-3).map(c => `<p>・${escapeHtml(c)}</p>`).join("")}</div>` : ""}
     `;
   }
 
   function renderPeerCards() {
-    const wrap = document.getElementById("peerCardsList");
-    if (!state.peerCards.length) {
-      wrap.innerHTML = "";
-      return;
-    }
-    wrap.innerHTML = state.peerCards.map(c => `
-      <div class="peer-card">
-        <strong>${escapeHtml(c.n)}</strong>${c.w ? ` │ ${escapeHtml(c.w)}` : ""}
-        <p>${escapeHtml(c.p)}</p>
-      </div>
-    `).join("");
+    document.getElementById("peerCardsList").innerHTML = state.peerCards
+      .map(c => `<div class="peer-card"><strong>${escapeHtml(c.n)}</strong>${c.w ? ` │ ${escapeHtml(c.w)}` : ""}<p>${escapeHtml(c.p)}</p></div>`)
+      .join("");
   }
 
   function openReportTab(tab) {
@@ -1256,21 +1592,29 @@
     document.getElementById("reportModal").classList.remove("hidden");
   }
 
+  function openModeTab(tab) {
+    document.querySelectorAll("[data-mtab]").forEach(b => b.classList.toggle("active", b.dataset.mtab === tab));
+    document.getElementById("mtabSolo").classList.toggle("hidden", tab !== "solo");
+    document.getElementById("mtabDuo").classList.toggle("hidden", tab !== "duo");
+    document.getElementById("mtabRoom").classList.toggle("hidden", tab !== "room");
+    document.getElementById("modeModal").classList.remove("hidden");
+  }
+
   // ---------------------------------------------------------------------------
-  // 10. 主渲染與事件
+  // 13. 主渲染與全域事件
   // ---------------------------------------------------------------------------
   function renderAll() {
     renderChrome();
     const root = document.getElementById("stageRoot");
-    const dayKey = DAYS[state.activeDay].key;
-    if (dayKey === "p") renderDayP(root);
-    else if (dayKey === "e") renderDayE(root);
-    else if (dayKey === "r") renderDayR(root);
-    else if (dayKey === "m") renderDayM(root);
+    const key = DAYS[state.activeDay].key;
+    if (key === "p") renderDayP(root);
+    else if (key === "e") renderDayE(root);
+    else if (key === "r") renderDayR(root);
+    else if (key === "m") renderDayM(root);
     else renderDayA(root);
   }
 
-  function bindGlobalEvents() {
+  function bindGlobal() {
     if (hasSave) document.getElementById("resumeNote").classList.remove("hidden");
     if (corruptMsg) {
       const b = document.getElementById("corruptBanner");
@@ -1278,84 +1622,95 @@
       b.classList.remove("hidden");
     }
 
+    const packWrap = document.getElementById("packChips");
+    Object.values(PACKS).forEach(pk => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `echo-chip ${state.packId === pk.id ? "picked" : ""}`;
+      b.textContent = pk.name;
+      b.addEventListener("click", () => {
+        state.packId = pk.id;
+        packWrap.querySelectorAll(".echo-chip").forEach(x => x.classList.remove("picked"));
+        b.classList.add("picked");
+        sfx("click");
+        saveState();
+      });
+      packWrap.appendChild(b);
+    });
+
     document.getElementById("startSoloBtn").addEventListener("click", () => {
       state.mode = "solo";
+      getAudio();
+      sfx("click");
       document.getElementById("welcomeModal").classList.add("hidden");
       saveState();
       renderAll();
     });
     document.getElementById("startDuoBtn").addEventListener("click", () => {
+      getAudio();
       document.getElementById("welcomeModal").classList.add("hidden");
-      document.getElementById("duoModal").classList.remove("hidden");
+      openModeTab("duo");
+    });
+    document.getElementById("startRoomBtn").addEventListener("click", () => {
+      getAudio();
+      document.getElementById("welcomeModal").classList.add("hidden");
+      openModeTab("room");
     });
 
-    document.getElementById("confirmDuoBtn").addEventListener("click", () => {
-      state.duoPlayers = [
-        document.getElementById("p1Input").value.trim().slice(0, 10) || "旅人 A",
-        document.getElementById("p2Input").value.trim().slice(0, 10) || "旅人 B"
-      ];
-      state.mode = "duo";
-      state.duo.turn = 0;
-      document.getElementById("duoModal").classList.add("hidden");
-      saveState();
-      renderAll();
-    });
-
-    document.getElementById("modeBtn").addEventListener("click", () => {
-      if (state.mode === "solo") {
-        document.getElementById("p1Input").value = state.duoPlayers[0];
-        document.getElementById("p2Input").value = state.duoPlayers[1];
-        document.getElementById("duoModal").classList.remove("hidden");
-      } else {
-        state.mode = "solo";
-        state.duo.turn = 0;
-        saveState();
-        renderAll();
-        showToast("已切換回單人練習。");
-      }
-    });
-
+    document.getElementById("modeBtn").addEventListener("click", () => openModeTab(state.mode));
+    document.getElementById("multiManageBtn").addEventListener("click", () => openModeTab(state.mode));
     document.getElementById("reportBtn").addEventListener("click", () => openReportTab("summary"));
+    document.getElementById("soundBtn").addEventListener("click", () => {
+      state.soundOn = !state.soundOn;
+      if (state.soundOn) sfx("click");
+      saveState();
+      renderChrome();
+    });
     document.getElementById("themeBtn").addEventListener("click", () => {
       state.theme = state.theme === "dark" ? "light" : "dark";
       saveState();
       applyTheme();
     });
 
-    document.querySelectorAll("[data-close]").forEach(btn => {
-      btn.addEventListener("click", () => document.getElementById(btn.dataset.close).classList.add("hidden"));
+    document.querySelectorAll("[data-close]").forEach(b => {
+      b.addEventListener("click", () => document.getElementById(b.dataset.close).classList.add("hidden"));
     });
-    document.querySelectorAll("[data-rtab]").forEach(btn => {
-      btn.addEventListener("click", () => openReportTab(btn.dataset.rtab));
+    document.querySelectorAll("[data-mtab]").forEach(b => b.addEventListener("click", () => openModeTab(b.dataset.mtab)));
+    document.querySelectorAll("[data-rtab]").forEach(b => b.addEventListener("click", () => openReportTab(b.dataset.rtab)));
+
+    document.getElementById("switchSoloBtn").addEventListener("click", () => {
+      state.mode = "solo";
+      document.getElementById("modeModal").classList.add("hidden");
+      saveState();
+      renderAll();
     });
+    document.getElementById("confirmDuoBtn").addEventListener("click", () => {
+      state.players = [
+        document.getElementById("p1Input").value.trim().slice(0, 10) || "旅人 A",
+        document.getElementById("p2Input").value.trim().slice(0, 10) || "旅人 B"
+      ];
+      state.mode = "duo";
+      document.getElementById("modeModal").classList.add("hidden");
+      saveState();
+      renderAll();
+    });
+
+    document.getElementById("createRoomBtn").addEventListener("click", createRoom);
+    document.getElementById("joinRoomBtn").addEventListener("click", () => joinRoom(document.getElementById("joinCodeInput").value));
+    document.getElementById("leaveRoomBtn").addEventListener("click", destroyPeer);
 
     document.getElementById("genShareBtn").addEventListener("click", () => {
-      if (!state.a.plan.trim()) {
-        showToast("請先在 Day 05（A）填寫你的 If-Then 計畫。");
-        return;
-      }
-      const code = encodeShare({
-        v: 1,
-        n: document.getElementById("shareName").value.trim() || "同行者",
-        w: state.a.wish.trim(),
-        p: state.a.plan.trim()
-      });
+      if (!state.a.plan.trim()) return showToast("請先在 Day 05 填寫 If-Then 計畫。");
+      const code = encodeShare({ v: 1, n: document.getElementById("shareName").value.trim() || "同行者", w: state.a.wish, p: state.a.plan });
       document.getElementById("shareCodeOut").value = code;
       document.getElementById("shareOutWrap").classList.remove("hidden");
+      sfx("good");
     });
-
     document.getElementById("copyShareBtn").addEventListener("click", async () => {
       const out = document.getElementById("shareCodeOut");
-      try {
-        await navigator.clipboard.writeText(out.value);
-        showToast("已複製行動卡分享碼。");
-      } catch {
-        out.focus();
-        out.select();
-        showToast("已全選，請長按或按 Ctrl+C 複製。");
-      }
+      try { await navigator.clipboard.writeText(out.value); showToast("已複製分享碼。"); }
+      catch { out.focus(); out.select(); showToast("已全選，請手動複製。"); }
     });
-
     document.getElementById("importShareBtn").addEventListener("click", () => {
       const box = document.getElementById("importPreview");
       try {
@@ -1363,31 +1718,58 @@
         state.peerCards.unshift(card);
         if (state.peerCards.length > MAX_PEER_CARDS) state.peerCards.pop();
         box.classList.remove("hidden");
-        box.innerHTML = `<strong>已收藏來自 ${escapeHtml(card.n)} 的行動卡</strong><p>${escapeHtml(card.p)}</p>`;
+        box.innerHTML = `<strong>已收藏 ${escapeHtml(card.n)} 的行動卡</strong><p>${escapeHtml(card.p)}</p>`;
         saveState();
         renderPeerCards();
+        sfx("good");
       } catch (err) {
         box.classList.remove("hidden");
         box.textContent = err.message;
       }
     });
 
+    document.getElementById("newPackBtn").addEventListener("click", () => {
+      stopTimers();
+      const nextPack = state.packId === "campus" ? "work" : "campus";
+      const keepTheme = state.theme;
+      const keepMode = state.mode;
+      const keepPeerCards = state.peerCards;
+      state = defaultState(nextPack);
+      state.theme = keepTheme;
+      state.mode = keepMode;
+      state.peerCards = keepPeerCards;
+      saveState();
+      document.getElementById("reportModal").classList.add("hidden");
+      renderAll();
+      showToast(`已切換至「${PACKS[nextPack].name}」`);
+    });
+
     document.getElementById("resetAllBtn").addEventListener("click", () => {
-      if (!window.confirm("確定要清除全部練習紀錄與行動卡嗎？")) return;
-      state = defaultState();
+      if (!window.confirm("確定要清除全部紀錄嗎？")) return;
+      stopTimers();
+      state = defaultState(state.packId);
       corruptMsg = "";
-      lastEFeedback = "";
-      lastRFeedback = null;
       document.getElementById("corruptBanner").classList.add("hidden");
       saveState();
       document.getElementById("reportModal").classList.add("hidden");
       renderAll();
-      showToast("已清除紀錄，重新開始。");
     });
 
+    // 鍵盤操作（Day 01 快篩左右、Day 02 心流上下、M 靜音、Esc 關窗）
     window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        ["reportModal", "duoModal"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      const tag = e.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA") {
+        if (e.key === "Escape") ["reportModal", "modeModal"].forEach(id => document.getElementById(id).classList.add("hidden"));
+        return;
+      }
+      if (e.key === "Escape") ["reportModal", "modeModal"].forEach(id => document.getElementById(id).classList.add("hidden"));
+      else if (e.key === "m" || e.key === "M") { state.soundOn = !state.soundOn; saveState(); renderChrome(); }
+      else if (state.activeDay === 0 && !state.p.causeStep && !state.p.done) {
+        if (e.key === "ArrowLeft") document.getElementById("swipeLeftBtn")?.click();
+        if (e.key === "ArrowRight") document.getElementById("swipeRightBtn")?.click();
+      } else if (state.activeDay === 1 && flowRuntime && !flowRuntime.isRoomGuest) {
+        if (e.key === "ArrowUp") flowRuntime.challenge = clamp(flowRuntime.challenge + 1, 1, 10);
+        if (e.key === "ArrowDown") flowRuntime.challenge = clamp(flowRuntime.challenge - 1, 1, 10);
       }
     });
   }
@@ -1398,7 +1780,7 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
-  bindGlobalEvents();
+  bindGlobal();
   renderAll();
   registerSW();
 })();

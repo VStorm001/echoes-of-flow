@@ -1,4 +1,4 @@
-const CACHE_NAME = "perma-field-lab-v3";
+const CACHE_NAME = "perma-field-lab-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -29,6 +29,8 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return (

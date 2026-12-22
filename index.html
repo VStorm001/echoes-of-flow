@@ -6,27 +6,26 @@
   <meta name="theme-color" content="#161616" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="PERMA 實境沙盤 — 以正向心理學實證機制設計的互動學習小遊戲：三件好事歸因、心流調節台、ACR 對話回應、價值精力配置、WOOP 行動拆解。" />
+  <meta name="description" content="PERMA 實境沙盤 — 可單人、同機雙人或跨手機即時連線的正向心理學互動小遊戲：即時心流平衡、多回合分支對話、真人 ACR 互評、價值精力取捨與 WOOP 實戰演練。" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <title>PERMA 實境沙盤 — 正向心理學互動練習</title>
+  <title>PERMA 實境沙盤 — 正向心理學互動遊戲</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="ef">
-  <!-- 背景等高線（固定兩角，9% 墨色） -->
   <div class="ef-contour-a" aria-hidden="true"></div>
   <div class="ef-contour-b" aria-hidden="true"></div>
 
-  <!-- 三色條（第 1 處：畫面最頂端，3px） -->
+  <!-- 三色條（第 1 處：畫面頂端，3px） -->
   <div class="ef-tri-strip" aria-hidden="true">
     <span></span><span></span><span></span>
   </div>
 
-  <!-- 深色命令欄（淺深皆深） -->
+  <!-- 深色命令欄（淺深兩主題皆為深色） -->
   <header class="ef-cmd-bar">
     <div class="ef-cmd-brand">
-      <img src="./icon.svg" alt="" class="brand-logo" width="32" height="32" />
+      <img src="./icon.svg" alt="" class="brand-logo" width="30" height="30" />
       <div class="brand-copy">
         <span class="ef-eyebrow cmd-eyebrow">// PERMA FIELD LAB</span>
         <h1>PERMA 實境沙盤</h1>
@@ -34,14 +33,15 @@
     </div>
 
     <div class="ef-cmd-actions">
-      <button id="modeBtn" class="ef-cmd-btn ef-cut-sm" type="button" title="切換單人練習或雙人討論模式">
+      <button id="modeBtn" class="ef-cmd-btn ef-cut-sm" type="button" title="切換單人 / 同機雙人 / 連線房間">
         <span id="modeNum">01</span>
         <span id="modeLabel">單人</span>
       </button>
-      <button id="reportBtn" class="ef-cmd-btn ef-cut-sm" type="button" title="查看總結報告與行動卡">
+      <button id="reportBtn" class="ef-cmd-btn ef-cut-sm" type="button" title="查看結局報告與行動卡">
         <span class="ef-num">LOG</span>
         <span id="doneCounter">0/5</span>
       </button>
+      <button id="soundBtn" class="ef-cmd-icon ef-cut-sm" type="button" aria-label="切換音效" title="切換音效 (M)">🔊</button>
       <button id="themeBtn" class="ef-cmd-btn ef-cut-sm" type="button" aria-label="切換淺色或深色主題">
         <span id="themeLabel">深色</span>
       </button>
@@ -49,19 +49,38 @@
   </header>
 
   <main class="app-shell">
-    <!-- 步驟導覽列（5 個真實練習日：P / E / R / M / A） -->
-    <nav id="dayNav" class="day-nav" aria-label="PERMA 五個練習單元"></nav>
+    <!-- 5 日導覽列 -->
+    <nav id="dayNav" class="day-nav" aria-label="PERMA 五天關卡"></nav>
 
-    <!-- 雙人討論狀態條（僅在雙人模式顯示） -->
-    <section id="duoBar" class="duo-bar hidden" aria-live="polite">
-      <span class="ef-tag ef-tag-active" id="duoTurnTag">A</span>
-      <span id="duoText">目前輪到 <strong>旅人 A</strong> 作答（作答後將暫時遮蔽，再交給對方）</span>
+    <!-- 跨日連動即時狀態條（真實影響後續關卡難度與資源） -->
+    <section id="weekTelemetry" class="telemetry-strip" aria-label="本週狀態">
+      <div class="tel-cell" title="本週壓力：越高，Day 02 心流漂移越快">
+        <span class="tel-k">STRESS 壓力</span>
+        <strong id="telStress" class="ef-num">40</strong>
+      </div>
+      <div class="tel-cell" title="專注度：來自 Day 02 心流停留與干擾判斷">
+        <span class="tel-k">FOCUS 專注</span>
+        <strong id="telFocus" class="ef-num">50</strong>
+      </div>
+      <div class="tel-cell" title="關係信任：高於 60 時 Day 05 演練解鎖夥伴支援">
+        <span class="tel-k">TRUST 信任</span>
+        <strong id="telTrust" class="ef-num">50</strong>
+      </div>
+      <div class="tel-cell" title="剩餘精力：影響 Day 04 可配置總點數">
+        <span class="tel-k">ENERGY 精力</span>
+        <strong id="telEnergy" class="ef-num">10</strong>
+      </div>
     </section>
 
-    <!-- 主內容區 -->
-    <section id="stageRoot" class="stage-root" aria-live="polite">
-      <!-- 由 app.js 依目前單元動態渲染 -->
+    <!-- 連線／雙人狀態列 -->
+    <section id="multiBar" class="duo-bar hidden" aria-live="polite">
+      <span class="ef-tag ef-tag-active" id="multiTag">SYNC</span>
+      <span id="multiText">尚未連線</span>
+      <button id="multiManageBtn" class="ef-mini-btn ef-cut-sm" type="button">房間</button>
     </section>
+
+    <!-- 主舞台 -->
+    <section id="stageRoot" class="stage-root" aria-live="polite"></section>
   </main>
 
   <!-- 歡迎覆蓋層 -->
@@ -69,93 +88,132 @@
     <div class="ef-modal welcome-card">
       <div class="ef-tri-strip" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="welcome-inner">
-        <span class="ef-eyebrow">// POSITIVE PSYCHOLOGY LAB</span>
+        <span class="ef-eyebrow">// INTERACTIVE LAB │ 5 DAYS</span>
         <h2 id="welcomeTitle" class="welcome-title">
           PERMA 實境沙盤
-          <span class="en-sub">5 DAYS │ 5 MECHANISMS</span>
+          <span class="en-sub">PLAYABLE POSITIVE PSYCHOLOGY</span>
         </h2>
         <div class="hatch-band" aria-hidden="true"></div>
         <p class="welcome-desc">
-          這不是雞湯測驗，也不是貼標籤的小遊戲。我們把正向心理學五個<strong>真的能練的技巧</strong>放進大學／上班族一週的日常情境，每個單元玩完會直接點破背後的原理與今晚就能試的方法：
+          不考主觀是非題、不塞雞湯。透過<strong>即時心流平衡、多回合分支對話、個人價值一致率與阻礙實戰演練</strong>，走完一個跨日狀態彼此連動的一週。
         </p>
-        <ul class="welcome-list">
-          <li><span class="ef-tag">P</span> 三件好事與原因歸因（辨識負向偏誤）</li>
-          <li><span class="ef-tag">E</span> 心流通道調節台（挑戰 × 能力與干擾判斷）</li>
-          <li><span class="ef-tag">R</span> 積極建構式回應（ACR 四種對話後果）</li>
-          <li><span class="ef-tag">M</span> 精力 × 價值配置表（算出現實一致率）</li>
-          <li><span class="ef-tag">A</span> WOOP 行動拆解（產生可帶走的 If-Then 卡）</li>
-        </ul>
-        <div class="welcome-actions">
-          <button id="startSoloBtn" class="ef-btn ef-btn-primary ef-btn-lg ef-cut-btn" type="button">單人練習 │ 約 5 分鐘</button>
-          <button id="startDuoBtn" class="ef-btn ef-btn-lg ef-cut-btn" type="button">雙人討論 │ 傳手機比較</button>
+        <div class="pack-row">
+          <span class="pack-label">選擇本週主題（決定隨機事件包）：</span>
+          <div id="packChips" class="value-chips"></div>
         </div>
-        <p id="resumeNote" class="resume-note hidden">偵測到既有練習進度，進入後可隨時從頂部切換單元。</p>
+        <div class="welcome-actions">
+          <button id="startSoloBtn" class="ef-btn ef-btn-primary ef-btn-lg ef-cut-btn" type="button">01 單人開始</button>
+          <button id="startDuoBtn" class="ef-btn ef-btn-lg ef-cut-btn" type="button">02 同機雙人</button>
+          <button id="startRoomBtn" class="ef-btn ef-btn-lg ef-cut-btn" type="button">03 連線房間</button>
+        </div>
+        <p id="resumeNote" class="resume-note hidden">偵測到既有進度，可直接繼續。</p>
       </div>
     </div>
   </div>
 
-  <!-- 雙人名稱設定 -->
-  <div id="duoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="duoTitle">
-    <div class="ef-modal">
+  <!-- 模式與跨手機連線房間彈窗 -->
+  <div id="modeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modeTitle">
+    <div class="ef-modal modal-wide">
       <div class="modal-head">
         <div>
-          <span class="ef-eyebrow">// PAIR DISCUSSION</span>
-          <h3 id="duoTitle">雙人討論模式</h3>
+          <span class="ef-eyebrow">// MULTIPLAYER &amp; ROOM</span>
+          <h3 id="modeTitle">遊玩模式與連線房間</h3>
         </div>
-        <button class="ef-close ef-cut-sm" type="button" data-close="duoModal" aria-label="關閉">×</button>
+        <button class="ef-close ef-cut-sm" type="button" data-close="modeModal" aria-label="關閉">×</button>
       </div>
-      <p class="muted-text">
-        兩人輪流在同一支手機或電腦上針對真實情境各自作答（先隱藏 A 的選擇），最後同時揭曉並附上一個討論題。
-      </p>
-      <div class="form-row">
-        <label for="p1Input">第一位名稱</label>
-        <input id="p1Input" type="text" maxlength="10" value="旅人 A" />
+
+      <div class="ef-seg-bar">
+        <button class="ef-seg active" type="button" data-mtab="solo">01 單人</button>
+        <button class="ef-seg" type="button" data-mtab="duo">02 同機雙人</button>
+        <button class="ef-seg" type="button" data-mtab="room">03 連線房間</button>
       </div>
-      <div class="form-row">
-        <label for="p2Input">第二位名稱</label>
-        <input id="p2Input" type="text" maxlength="10" value="旅人 B" />
+
+      <div id="mtabSolo" class="tab-panel">
+        <p class="muted-text">單人體驗完整五天劇情與即時小遊戲；所有選擇皆可隨時回溯比較。</p>
+        <div class="modal-footer">
+          <button id="switchSoloBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button">切換為單人模式</button>
+        </div>
       </div>
-      <div class="modal-footer">
-        <button id="confirmDuoBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button">開始雙人練習</button>
+
+      <div id="mtabDuo" class="tab-panel hidden">
+        <p class="muted-text">同一支手機或平板上共玩：Day 02 可一起搶救心流、Day 03 可「真人出題 × 當事人互評」、Day 04 比較彼此價值配置。</p>
+        <div class="form-row">
+          <label for="p1Input">第一位名稱</label>
+          <input id="p1Input" type="text" maxlength="10" value="旅人 A" />
+        </div>
+        <div class="form-row">
+          <label for="p2Input">第二位名稱</label>
+          <input id="p2Input" type="text" maxlength="10" value="旅人 B" />
+        </div>
+        <div class="modal-footer">
+          <button id="confirmDuoBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button">啟動同機雙人</button>
+        </div>
+      </div>
+
+      <div id="mtabRoom" class="tab-panel hidden">
+        <p class="muted-text">透過 <strong>WebRTC（PeerJS）點對點連線</strong>，兩支手機輸入同一組 4 位數房號即可即時同步遊玩，免註冊帳號。</p>
+        <div class="form-row">
+          <label for="myRoomName">你的暱稱</label>
+          <input id="myRoomName" type="text" maxlength="10" placeholder="例如：小澄" />
+        </div>
+        <div class="room-grid">
+          <div class="room-box">
+            <strong>建立房間（房主）</strong>
+            <p class="muted-text">Day 02 負責「滑桿調心流」，Day 03 先出題。</p>
+            <button id="createRoomBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button">產生 4 位數房號</button>
+          </div>
+          <div class="room-box">
+            <strong>加入房間（夥伴）</strong>
+            <p class="muted-text">Day 02 負責「擋掉假干擾」，Day 03 回覆當事人。</p>
+            <div class="join-row">
+              <input id="joinCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="4 位數字" />
+              <button id="joinRoomBtn" class="ef-btn ef-cut-btn" type="button">加入</button>
+            </div>
+          </div>
+        </div>
+        <div id="roomStatusBox" class="ef-notice">狀態：尚未建立連線（若所在網路限制 WebRTC，可隨時改用「02 同機雙人」或「分享碼」）。</div>
+        <div class="modal-footer">
+          <button id="leaveRoomBtn" class="ef-btn ef-cut-btn hidden" type="button">中斷連線</button>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 總結報告與 WOOP 分享碼彈窗 -->
+  <!-- 總結報告、結局與分享碼 -->
   <div id="reportModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reportTitle">
     <div class="ef-modal modal-wide">
       <div class="modal-head">
         <div>
-          <span class="ef-eyebrow">// FIELD REPORT</span>
-          <h3 id="reportTitle">實測紀錄與行動卡</h3>
+          <span class="ef-eyebrow">// WEEK REPORT &amp; ENDING</span>
+          <h3 id="reportTitle">本週狀態結局與行動卡</h3>
         </div>
         <button class="ef-close ef-cut-sm" type="button" data-close="reportModal" aria-label="關閉">×</button>
       </div>
       <div class="ef-seg-bar">
-        <button class="ef-seg active" type="button" data-rtab="summary">五項實測數據</button>
-        <button class="ef-seg" type="button" data-rtab="share">交換行動卡</button>
-        <button class="ef-seg" type="button" data-rtab="settings">設定</button>
+        <button class="ef-seg active" type="button" data-rtab="summary">本週結局</button>
+        <button class="ef-seg" type="button" data-rtab="share">分享行動卡</button>
+        <button class="ef-seg" type="button" data-rtab="settings">設定與換局</button>
       </div>
 
       <div id="rtabSummary" class="tab-panel"></div>
 
       <div id="rtabShare" class="tab-panel hidden">
-        <p class="muted-text">把你在單元 A（WOOP）寫下的真實 <code>If-Then</code> 行動卡編成短碼，傳給朋友互相追蹤或參考。</p>
+        <p class="muted-text">把你在 Day 05 實測完成的 <code>If-Then</code> 行動卡編成 <code>LAB-...</code> 短碼，或匯入夥伴的卡片互相提醒。</p>
         <div class="form-row">
           <label for="shareName">署名（選填）</label>
           <input id="shareName" type="text" maxlength="12" placeholder="例如：小宇" />
         </div>
         <button id="genShareBtn" class="ef-btn ef-btn-primary ef-cut-btn" type="button">產生行動卡分享碼</button>
         <div id="shareOutWrap" class="code-wrap hidden">
-          <textarea id="shareCodeOut" rows="3" readonly aria-label="分享碼"></textarea>
+          <textarea id="shareCodeOut" rows="3" readonly aria-label="行動卡分享碼"></textarea>
           <button id="copyShareBtn" class="ef-btn ef-cut-btn" type="button">複製分享碼</button>
         </div>
         <hr class="hairline" />
         <div class="form-row">
-          <label for="shareCodeIn">匯入朋友的行動卡（<code>LAB-...</code>）</label>
+          <label for="shareCodeIn">匯入朋友的分享碼（<code>LAB-...</code>）</label>
           <textarea id="shareCodeIn" rows="2" placeholder="LAB-..."></textarea>
         </div>
-        <button id="importShareBtn" class="ef-btn ef-cut-btn" type="button">讀取並收藏</button>
+        <button id="importShareBtn" class="ef-btn ef-cut-btn" type="button">收藏行動卡</button>
         <div id="importPreview" class="ef-notice hidden"></div>
         <div id="peerCardsList" class="peer-list"></div>
       </div>
@@ -163,23 +221,27 @@
       <div id="rtabSettings" class="tab-panel hidden">
         <div class="ef-notice">
           <div>
-            <strong>理論出處（供延伸查閱）</strong>
-            <p>P：Martin Seligman（Three Good Things）；Barbara Fredrickson（Broaden-and-Build）。</p>
-            <p>E：Mihaly Csikszentmihalyi（Flow Channel: Challenge–Skill Balance）。</p>
-            <p>R：Shelly Gable（Active-Constructive Responding, ACR）。</p>
-            <p>M：Viktor Frankl &amp; 價值一致行動（Values Alignment）。</p>
-            <p>A：Gabrielle Oettingen（WOOP / Mental Contrasting with Implementation Intentions）。</p>
+            <strong>理論參考（客觀機制來源）</strong>
+            <p>P：Martin Seligman「三件好事歸因」＆情緒持續性差異。</p>
+            <p>E：Mihaly Csikszentmihalyi「挑戰 × 能力心流通道」。</p>
+            <p>R：Shelly Gable「ACR 四象限回應」＋真人當事人回饋評分。</p>
+            <p>M：個人價值一致率（以你自選的 2 項價值為準）。</p>
+            <p>A：Gabrielle Oettingen「WOOP 與 If-Then 執行意圖」。</p>
           </div>
         </div>
         <div id="corruptBanner" class="ef-notice hidden"></div>
         <div class="settings-actions">
-          <button id="resetAllBtn" class="ef-btn ef-btn-danger ef-cut-btn" type="button">清除全部練習紀錄</button>
+          <button id="newPackBtn" class="ef-btn ef-cut-btn" type="button">換一組主題重玩本週</button>
+          <button id="resetAllBtn" class="ef-btn ef-btn-danger ef-cut-btn" type="button">清除全部紀錄</button>
         </div>
       </div>
     </div>
   </div>
 
   <div id="toastStack" class="toast-stack" aria-live="polite"></div>
+
+  <!-- PeerJS（用於跨手機即時房間；離線載入失敗時不影響單人與同機模式） -->
+  <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
   <script src="./app.js" defer></script>
 </body>
 </html>
