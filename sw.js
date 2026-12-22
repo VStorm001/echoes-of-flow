@@ -1,4 +1,4 @@
-const CACHE_NAME = "perma-field-lab-v6";
+const CACHE_NAME = "perma-field-lab-v7";
 const ASSETS = [
   "./",
   "./index.html",

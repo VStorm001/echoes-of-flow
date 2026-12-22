@@ -1362,38 +1362,152 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 11. Day 05 — A：點選式 WOOP（免打字）＋ 情境對應實戰演練
+  // 11. Day 05 — A：點選式 WOOP（依目標各自配對阻礙、計畫與演練）
   // ---------------------------------------------------------------------------
   const WOOP_GOALS = [
-    { id: "report", label: "提前完成報告初稿", wish: "週五前完成報告初稿，不用半夜熬夜", outcome: "週末能真正休息並有餘裕檢查" },
-    { id: "move", label: "養成規律運動", wish: "本週運動 3 次，每次 20 分鐘", outcome: "白天精神較穩、晚上更好睡" },
-    { id: "study", label: "固定每天學英文／技能", wish: "連續 5 天每天專注練 25 分鐘", outcome: "累積穩定進度，降低期限焦慮" }
+    {
+      id: "report",
+      label: "提前完成報告初稿",
+      wish: "週五前完成報告初稿，不用半夜熬夜",
+      outcome: "週末能真正休息並有餘裕檢查",
+      obstacles: [
+        {
+          id: "r_blank",
+          label: "一打開報告文件覺得篇幅太大，先滑手機逃避",
+          plans: [
+            { id: "r_b1", text: "如果一打開文件就想滑手機，就先關分頁、只列出 3 個小標題。", valid: true, why: "明確綁定報告場景與最小可啟動動作。" },
+            { id: "r_b2", text: "我要更有自制力，認真把整份報告寫完。", valid: false, why: "抽象口號，當下還是不知道從哪一行開始。" }
+          ]
+        },
+        {
+          id: "r_perf",
+          label: "總覺得資料還沒查夠，不敢動筆寫第一段",
+          plans: [
+            { id: "r_p1", text: "如果又想再開分頁查資料，就先設 15 分鐘寫出一版粗糙初稿。", valid: true, why: "先把可修改的骨架做出來，打破查資料拖延。" },
+            { id: "r_p2", text: "把所有參考文獻都讀完、整理完美再開始寫。", valid: false, why: "過度提高啟動門檻，只會越拖越接近死線。" }
+          ]
+        },
+        {
+          id: "r_tired",
+          label: "晚上回到家太累，坐在書桌前只想明天再寫",
+          plans: [
+            { id: "r_t1", text: "如果回家坐下想放棄，就只打開檔案把昨天留的 1 個段落補完 5 分鐘。", valid: true, why: "縮小啟動負擔，延續進度而不硬撐。" },
+            { id: "r_t2", text: "不管多累，今天一定要熬夜把整份報告趕出來。", valid: false, why: "低精力硬衝容易降低品質並透支隔天精神。" }
+          ]
+        }
+      ],
+      trap: {
+        prompt: "寫到一半突然想：「這段架構好像還不夠亮眼，不如重查資料改到完美再繼續寫。」",
+        opts: [
+          { label: "先留一版 60% 的草稿段落，寫完後段再回頭修", quality: "good", stress: -4, focus: 8, result: "先完成可修改的初稿，才能避開中途卡死。" },
+          { label: "再開 12 個分頁繼續查資料，兩小時沒多出半段", quality: "bad", stress: 9, focus: -6, result: "假裝在努力的查資料逃避，會大幅推高死線壓力。" }
+        ]
+      },
+      finish: {
+        prompt: "今天的最小報告進度寫完了，你決定怎麼收尾？",
+        opts: [
+          { label: "存檔收工，並留一句「明天打開直接從哪一段接續」", quality: "good", stress: -4, focus: 6, result: "省去隔天重新找思緒的阻力，最容易穩定推進。" },
+          { label: "趁現在有靈感，熬夜再多寫 2 小時", quality: "ok", stress: 10, focus: 4, result: "短期多寫一些，但容易透支隔天的專注力。" }
+        ]
+      }
+    },
+    {
+      id: "move",
+      label: "養成規律運動",
+      wish: "本週運動 3 次，每次 20 分鐘",
+      outcome: "白天精神較穩、晚上更好睡",
+      obstacles: [
+        {
+          id: "m_couch",
+          label: "回家太累，一坐到沙發或床邊就完全不想換衣服出門",
+          plans: [
+            { id: "m_c1", text: "如果一回家就想坐下躺平，就先直接換上運動鞋、出門走 5 分鐘。", valid: true, why: "跳過猶豫直接做物理啟動，門檻最低。" },
+            { id: "m_c2", text: "提醒自己要有毅力，一週一定要去健身房操滿 3 小時。", valid: false, why: "在疲憊當下把目標拉太大，反而會直接放棄。" }
+          ]
+        },
+        {
+          id: "m_weather",
+          label: "下雨或時間太零碎，覺得「今天沒辦法完整運動」就乾脆算了",
+          plans: [
+            { id: "m_w1", text: "如果不能出門或只剩 15 分鐘，就改成在房間做 10 分鐘伸展或徒手操。", valid: true, why: "預先準備替代方案，避免全有或全無的放棄。" },
+            { id: "m_w2", text: "等天氣好、而且有完整 1 小時空檔再去運動。", valid: false, why: "把條件設得太挑剔，很容易一整週零次。" }
+          ]
+        },
+        {
+          id: "m_scroll",
+          label: "原本排好要運動，結果換衣服前滑手機滑到忘記時間",
+          plans: [
+            { id: "m_s1", text: "如果運動時間的鬧鐘響起，就立刻把手機插上充電器放桌上、先換衣服。", valid: true, why: "用固定訊號與環境擺設切斷滑手機慣性。" },
+            { id: "m_s2", text: "先滑個 10 分鐘放鬆一下，等一下再自動去運動。", valid: false, why: "演算法設計會讓人越滑越停不下來。" }
+          ]
+        }
+      ],
+      trap: {
+        prompt: "準備要動了，突然冒出念頭：「今天狀態這麼差，只能動 15 分鐘根本沒效果，不如算了。」",
+        opts: [
+          { label: "告訴自己「動 15 分鐘也算維持節奏」，直接開始", quality: "good", stress: -4, focus: 8, result: "重點是維持每週重複啟動，不是單次做到滿分。" },
+          { label: "覺得今天不夠完整，直接取消等下週重新開始", quality: "bad", stress: 6, focus: -6, result: "全有或全無的心態，是最常讓運動計畫中斷的原因。" }
+        ]
+      },
+      finish: {
+        prompt: "今天已經完成 15–20 分鐘的運動了，怎麼收尾最容易維持？",
+        opts: [
+          { label: "洗完澡把下次要穿的運動服和鞋子先放好", quality: "good", stress: -4, focus: 6, result: "降低下一次啟動的摩擦阻力，最容易養成習慣。" },
+          { label: "覺得難得有動，臨時硬加爆量訓練到隔天鐵腿", quality: "ok", stress: 10, focus: 4, result: "過度疲勞反而會讓你抗拒下一次運動。" }
+        ]
+      }
+    },
+    {
+      id: "study",
+      label: "固定每天學英文／技能",
+      wish: "連續 5 天每天專注練習 25 分鐘",
+      outcome: "累積穩定進度，降低臨考或實作焦慮",
+      obstacles: [
+        {
+          id: "s_big",
+          label: "一打開講義或題庫，覺得要背的範圍太大，先滑手機逃避",
+          plans: [
+            { id: "s_b1", text: "如果一打開教材就想滑手機，就先設 10 分鐘只背 5 個單字或做 3 題。", valid: true, why: "把注意力拉回眼前極小的定量任務。" },
+            { id: "s_b2", text: "逼自己專心一點，今天一定要把整章講義讀完。", valid: false, why: "範圍過大只會放大焦慮與逃避。" }
+          ]
+        },
+        {
+          id: "s_perf",
+          label: "覺得筆記要整理得很漂亮或基礎要補齊，才敢開始練題",
+          plans: [
+            { id: "s_p1", text: "如果發現自己一直在抄漂亮筆記，就立刻翻到練習題先做 3 題檢驗。", valid: true, why: "用實際練習取代被動抄寫，學習回饋更快。" },
+            { id: "s_p2", text: "等把所有文法／觀念筆記抄整齊後，下週再開始做題。", valid: false, why: "只做低阻力準備容易錯過真正需要補強的弱點。" }
+          ]
+        },
+        {
+          id: "s_tired",
+          label: "忙完一整天腦袋很鈍，覺得今晚讀 25 分鐘也記不住",
+          plans: [
+            { id: "s_t1", text: "如果晚上太累讀不進新內容，就改成聽 5 分鐘音檔或複習昨天那 3 題。", valid: true, why: "保留低強度的連續接觸，不讓習慣斷線。" },
+            { id: "s_t2", text: "乾脆休息到週末再一次補讀 5 小時。", valid: false, why: "集中補讀吸收率低，而且很容易週末又臨時有事。" }
+          ]
+        }
+      ],
+      trap: {
+        prompt: "練到一半連續錯了 3 題，心裡想：「我根本沒天份，越讀越挫折。」",
+        opts: [
+          { label: "把錯的 3 題拍下來標記，當作今天找出盲點的具體進度", quality: "good", stress: -4, focus: 8, result: "錯題代表你剛好在學習區邊緣，比全對更能進步。" },
+          { label: "越看越煩，直接合上書放棄這週進度", quality: "bad", stress: 7, focus: -6, result: "把一時的卡住解讀成能力不足，會直接打斷練習。" }
+        ]
+      },
+      finish: {
+        prompt: "今天的 25 分鐘練習結束了，你打算怎麼收尾？",
+        opts: [
+          { label: "在紙上寫下「明天打開直接從第幾頁／哪 3 題開始」", quality: "good", stress: -4, focus: 6, result: "減少明天開始時的選擇成本，更容易持續 5 天。" },
+          { label: "怕進度落後，熬夜硬把明天份量也一次塞進去", quality: "ok", stress: 10, focus: 4, result: "短期看似超前，但容易疲乏導致後面中斷。" }
+        ]
+      }
+    }
   ];
-
-  const WOOP_OBSTACLES = [
-    { id: "blank", label: "一打開電腦或書本，覺得任務份量太大，先滑手機逃避" },
-    { id: "perfect", label: "總覺得資料還沒查夠，一直不敢動筆寫第一段" },
-    { id: "tired", label: "下班或下課太累，一坐到椅子／床邊就想明天再開始" }
-  ];
-
-  const WOOP_PLANS = {
-    blank: [
-      { id: "b_ok", text: "如果我開始滑手機逃避，就先設 5 分鐘鬧鐘，只做最小的第一步（如寫 3 個小標題或換好運動鞋）。", valid: true, why: "具明確觸發條件與最小可啟動動作。" },
-      { id: "b_vague", text: "我明天一定要更有自制力，認真把整件事做完。", valid: false, why: "這是抽象口號，遇到阻礙當下不知道第一步要做什麼。" }
-    ],
-    perfect: [
-      { id: "p_ok", text: "如果我想再多查資料，就先設 15 分鐘做出一版 60% 的草稿。", valid: true, why: "把啟動門檻降到可修改的初稿，先打破卡住。" },
-      { id: "p_vague", text: "我要把每個細節都準備到最好再一次開始。", valid: false, why: "完美主義門檻反而會讓開始時間無限延後。" }
-    ],
-    tired: [
-      { id: "t_ok", text: "如果我一回家就想躺床，就先放好運動鞋／翻開 1 頁資料，允許做 5 分鐘就停。", valid: true, why: "低阻力物理觸發，適合精力偏低的真實狀態。" },
-      { id: "t_vague", text: "不管多累我都要咬牙撐滿 2 小時。", valid: false, why: "低精力硬撐容易讓隔天直接放棄整週計畫。" }
-    ]
-  };
 
   function buildDrillRounds() {
     const goal = WOOP_GOALS.find(g => g.id === state.a.goalId) || WOOP_GOALS[0];
-    const obsText = state.a.obstacle.trim() || WOOP_OBSTACLES[0].label;
+    const obsText = state.a.obstacle.trim() || goal.obstacles[0].label;
     const planText = state.a.plan.trim();
     const hasTrust = state.week.trust >= 60;
     const highStress = state.week.stress >= 60;
@@ -1401,31 +1515,31 @@
     const r3 = hasTrust
       ? {
           kind: "support",
-          tag: "// FRIEND SUPPORT",
-          prompt: "Day 03 累積了高信任！夥伴私訊你：「要不要開 20 分鐘語音，陪彼此把今天最難的開頭做完？」",
+          tag: "// ROUND 03 │ FRIEND SUPPORT",
+          prompt: `Day 03 累積了高信任！夥伴私訊你：「要不要我提醒你，一起把『${goal.label}』今天的開頭完成？」`,
           opts: [
-            { label: "接受支援，一起開個頭（專注 +8，壓力 −4）", quality: "good", stress: -4, focus: 8, result: "善用關係支持本來就是 PERMA 的一部分，不需要什麼都自己扛。" },
-            { label: "客氣婉拒：「沒關係我自己弄」（壓力 +5）", quality: "ok", stress: 5, focus: 0, result: "沒錯但錯失了現成的啟動助力。" }
+            { label: "接受支援，約好時間互相回報（專注 +8，壓力 −4）", quality: "good", stress: -4, focus: 8, result: "善用關係支持本來就是 PERMA 的一部分，不需要什麼都自己扛。" },
+            { label: "客氣婉拒：「沒關係我自己處理」（壓力 +5）", quality: "ok", stress: 5, focus: 0, result: "可行，但錯失了現成的啟動助力。" }
           ]
         }
       : highStress
         ? {
             kind: "rest",
-            tag: "// FATIGUE SIGNAL",
-            prompt: "身體訊號：你今天壓力偏高、頭很漲，離原本想做的時間還剩 40 分鐘。",
+            tag: "// ROUND 03 │ FATIGUE SIGNAL",
+            prompt: "身體訊號：你今天壓力偏高、精神有點散，離原本預定的開始時間還剩 40 分鐘。",
             opts: [
-              { label: "設 15 分鐘鬧鐘閉眼休息，響了再做 10 分鐘（壓力 −8）", quality: "good", stress: -8, focus: 6, result: "有邊界的短休能恢復判斷力，比硬撐更持久。" },
-              { label: "灌一杯黑咖啡直接硬推到完成（壓力 +12）", quality: "bad", stress: 12, focus: 2, result: "雖然推進了一點，但透支會拖垮後續幾天的穩定度。" },
-              { label: "乾脆不設鬧鐘滑手機到睡覺", quality: "bad", stress: 4, focus: -8, result: "沒有邊界的休息通常會變成自責與拖延。" }
+              { label: "設 15 分鐘鬧鐘閉眼短休，響了再啟動最小步驟（壓力 −8）", quality: "good", stress: -8, focus: 6, result: "有邊界的短休能恢復判斷力，比硬撐更持久。" },
+              { label: "灌咖啡直接硬撐做完（壓力 +12）", quality: "bad", stress: 12, focus: 2, result: "雖然推進了一點，但透支會拖垮後續幾天的穩定度。" },
+              { label: "不設鬧鐘滑手機到睡覺", quality: "bad", stress: 4, focus: -8, result: "沒有邊界的休息通常會變成自責與拖延。" }
             ]
           }
         : {
             kind: "tempt",
-            tag: "// DISTRACTION",
-            prompt: "朋友臨時敲你：「現在出門吃宵夜嗎？」但你今天的目標還沒開頭。",
+            tag: "// ROUND 03 │ DISTRACTION",
+            prompt: `朋友臨時敲你：「現在出門吃宵夜嗎？」但你今天的「${goal.label}」還沒啟動。`,
             opts: [
-              { label: "回「我先做 15 分鐘收個頭，晚點或週末再約」", quality: "good", stress: -2, focus: 6, result: "既維持關係，也守住自己當晚的優先順序。" },
-              { label: "直接關電腦衝出門，計畫明天再說", quality: "bad", stress: 5, focus: -8, result: "連續破窗容易讓整週節奏垮掉。" }
+              { label: "回「我先完成今天最小一步（約 15 分鐘），晚點或週末再約」", quality: "good", stress: -2, focus: 6, result: "既維持關係，也守住自己當晚的優先順序。" },
+              { label: "直接出門，計畫等明天再說", quality: "bad", stress: 5, focus: -8, result: "連續破窗容易讓整週節奏垮掉。" }
             ]
           };
 
@@ -1435,30 +1549,14 @@
         tag: "// ROUND 01 │ YOUR OBSTACLE",
         prompt: `目標「${goal.label}」剛要啟動，你選的阻礙出現了：「${obsText}」`,
         opts: [
-          { label: `執行你的計畫：${planText}`, quality: "good", stress: -4, focus: 10, result: "直接啟動預設好的 If-Then 動作，省下猶豫消耗。" },
+          { label: `執行你的策略：${planText}`, quality: "good", stress: -4, focus: 10, result: "直接啟動預設好的 If-Then 動作，省下猶豫消耗。" },
           { label: "告訴自己「振作一點，今天一定要做滿」（硬靠意志力）", quality: "ok", stress: 8, focus: 3, result: "意志力在高疲憊時最容易失效，建議改用更小的具體動作。" },
           { label: "算了，明天狀態好再一次補完", quality: "bad", stress: 6, focus: -8, result: "把壓力往後推通常會讓明天門檻更高。" }
         ]
       },
-      {
-        kind: "trap",
-        tag: "// ROUND 02 │ PERFECTIONISM",
-        prompt: "做到一半突然冒出念頭：「現在這樣太粗略了，不如再查資料改到完美才繼續。」",
-        opts: [
-          { label: "先留一個 60% 的可修改版本，收工前再微調", quality: "good", stress: -4, focus: 8, result: "完成度優先於完美，能有效打破中途卡死。" },
-          { label: "再開 12 個分頁繼續查，結果兩小時沒新增進度", quality: "bad", stress: 9, focus: -6, result: "偽裝成努力的逃避，是最耗精力的隱形拖延。" }
-        ]
-      },
+      { kind: "trap", tag: "// ROUND 02 │ MIDWAY TRAP", ...goal.trap },
       r3,
-      {
-        kind: "finish",
-        tag: "// ROUND 04 │ SUSTAIN",
-        prompt: "今天預定的最小進度已經完成了，你決定怎麼收尾？",
-        opts: [
-          { label: "先停下來，寫下一句「明天打開時要做的第一步」", quality: "good", stress: -4, focus: 6, result: "這讓明天幾乎不用重新暖機，習慣最容易長久維持。" },
-          { label: "趁現在有感覺，熬夜再多硬衝 2 小時", quality: "ok", stress: 10, focus: 4, result: "短期多做一點，但容易透支隔天啟動的力氣。" }
-        ]
-      }
+      { kind: "finish", tag: "// ROUND 04 │ SUSTAIN", ...goal.finish }
     ];
   }
 
@@ -1516,8 +1614,10 @@
 
   function renderDayA(root) {
     const goal = WOOP_GOALS.find(g => g.id === state.a.goalId);
+    const obstacles = goal ? goal.obstacles : [];
     const obsKey = state.a.obsId || "";
-    const planOpts = obsKey ? WOOP_PLANS[obsKey] : [];
+    const curObs = obstacles.find(o => o.id === obsKey);
+    const planOpts = curObs ? curObs.plans : [];
     const canStart = Boolean(state.a.wish.trim() && state.a.obstacle.trim() && state.a.plan.trim());
 
     root.innerHTML = `
@@ -1531,7 +1631,7 @@
         </div>
 
         ${!drillRuntime ? `
-          <div class="scenario-box">不用打字！點選組合你本週的 <strong>WOOP 計畫</strong>，接著進 4 回合真實情境驗證它能不能扛住阻礙。</div>
+          <div class="scenario-box">不用打字！先選本週目標，系統會載入<strong>專屬於該目標</strong>的阻礙與對應策略，再進 4 回合情境演練。</div>
 
           <div class="woop-step">
             <div class="woop-step-head"><span class="ef-tag">W</span><strong>1. 選一個本週目標</strong></div>
@@ -1541,12 +1641,14 @@
             ${goal ? `<p class="muted-text" style="margin-top:6px;">預期結果 (O)：${escapeHtml(goal.outcome)}</p>` : ""}
           </div>
 
-          <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag">O</span><strong>2. 最常卡住你的內在阻礙</strong></div>
-            <div class="option-stack">
-              ${WOOP_OBSTACLES.map(o => `<button type="button" class="choice-card ${obsKey === o.id ? "selected" : ""}" data-wo="${o.id}"><span>${escapeHtml(o.label)}</span></button>`).join("")}
+          ${goal ? `
+            <div class="woop-step">
+              <div class="woop-step-head"><span class="ef-tag">O</span><strong>2. 對應「${escapeHtml(goal.label)}」最常卡住你的阻礙</strong></div>
+              <div class="option-stack">
+                ${obstacles.map(o => `<button type="button" class="choice-card ${obsKey === o.id ? "selected" : ""}" data-wo="${o.id}"><span>${escapeHtml(o.label)}</span></button>`).join("")}
+              </div>
             </div>
-          </div>
+          ` : ""}
 
           ${planOpts.length ? `
             <div class="woop-step">
@@ -1606,6 +1708,9 @@
         state.a.goalId = g.id;
         state.a.wish = g.wish;
         state.a.outcome = g.outcome;
+        state.a.obsId = "";
+        state.a.obstacle = "";
+        state.a.plan = "";
         state.a.drillDone = false;
         sfx("click");
         saveState();
@@ -1615,7 +1720,9 @@
 
     root.querySelectorAll("[data-wo]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const o = WOOP_OBSTACLES.find(x => x.id === btn.dataset.wo);
+        const g = WOOP_GOALS.find(x => x.id === state.a.goalId);
+        const o = g?.obstacles.find(x => x.id === btn.dataset.wo);
+        if (!o) return;
         state.a.obsId = o.id;
         state.a.obstacle = o.label;
         state.a.plan = "";
@@ -1628,7 +1735,9 @@
 
     root.querySelectorAll("[data-wp]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const pl = (WOOP_PLANS[state.a.obsId] || []).find(x => x.id === btn.dataset.wp);
+        const g = WOOP_GOALS.find(x => x.id === state.a.goalId);
+        const o = g?.obstacles.find(x => x.id === state.a.obsId);
+        const pl = o?.plans.find(x => x.id === btn.dataset.wp);
         if (!pl) return;
         state.a.plan = pl.text;
         state.a.drillDone = false;
