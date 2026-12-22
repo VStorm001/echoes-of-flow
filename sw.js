@@ -1,4 +1,4 @@
-const CACHE_NAME = "echoes-of-flow-ef-v2";
+const CACHE_NAME = "perma-field-lab-v3";
 const ASSETS = [
   "./",
   "./index.html",

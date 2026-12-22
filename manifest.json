@@ -1,7 +1,7 @@
 {
-  "name": "微光共振 Echoes of Flow",
-  "short_name": "微光共振",
-  "description": "結合正向心理學 PERMA 的跨平台光束解謎與音樂和聲小遊戲，支援單人與同機雙人合作。",
+  "name": "PERMA 實境沙盤 — 正向心理學互動練習",
+  "short_name": "PERMA 沙盤",
+  "description": "以正向心理學實證機制設計的互動練習：三件好事歸因、心流調節台、ACR 對話回應、價值精力配置、WOOP 行動拆解。",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#F4F4F2",
