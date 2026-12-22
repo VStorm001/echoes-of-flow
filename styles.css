@@ -444,8 +444,118 @@ button, input, textarea {
   accent-color: var(--ef-ink);
   cursor: pointer;
 }
+
+/* Day 02：專注衝刺序列任務棋盤 */
+.sprint-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.sprint-next {
+  font-family: var(--ef-font-ui);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 4px 10px;
+  background: var(--ef-signal);
+  color: var(--ef-on-signal);
+}
+.tier-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.tier-btn {
+  min-width: 44px;
+  min-height: 40px;
+  border: 1px solid var(--ef-ink);
+  background: var(--ef-chip);
+  color: var(--ef-ink);
+  font-family: var(--ef-font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0 8px;
+}
+.tier-btn:hover:not(:disabled),
+.tier-btn:active:not(:disabled) {
+  background: var(--ef-signal);
+  color: var(--ef-on-signal);
+}
+.tier-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.tier-btn.tier-suggest {
+  background: var(--ef-signal);
+  color: var(--ef-on-signal);
+  border-width: 2px;
+}
+.tier-label {
+  font-family: var(--ef-font-ui);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 0 6px;
+}
+.sprint-grid {
+  display: grid;
+  gap: 8px;
+  max-width: 380px;
+  margin: 0 auto;
+}
+.sprint-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.sprint-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.sprint-tile {
+  min-height: 66px;
+  border: 1.5px solid var(--ef-ink);
+  background: var(--ef-panel);
+  color: var(--ef-ink);
+  font-family: var(--ef-font-ui);
+  font-size: 24px;
+  font-weight: 800;
+  font-stretch: 112%;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--ef-cut-btn)), calc(100% - var(--ef-cut-btn)) 100%, 0 100%);
+  transition: background 90ms var(--ef-mech), color 90ms var(--ef-mech);
+}
+.sprint-tile:hover:not(:disabled) {
+  background: var(--ef-signal);
+  color: var(--ef-on-signal);
+}
+.sprint-tile.hit {
+  background: var(--ef-ink);
+  color: var(--ef-panel);
+  border-color: var(--ef-ink);
+  opacity: 0.45;
+  cursor: default;
+}
+.sprint-tile.wrong {
+  background: var(--ef-chip);
+  border-width: 2.5px;
+}
+.sprint-advisor {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ef-ink-2);
+  text-align: center;
+  min-height: 18px;
+}
+.popup-slot-fixed {
+  margin-top: 12px;
+  min-height: 108px;
+}
+.popup-idle {
+  border: 1px dashed var(--ef-rule);
+  padding: 14px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ef-ink-2);
+}
 .int-popup {
-  margin-top: 10px;
   padding: 12px;
   border: 2px solid var(--ef-ink);
   border-left: 6px solid var(--ef-signal);

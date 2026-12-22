@@ -163,7 +163,7 @@
       week: { stress: 40, focus: 50, trust: 50, energy: 10 },
       choicesLog: [],
       p: { idx: 0, right: [], left: [], causes: {}, causeStep: false, hits: 0, causeHits: 0, done: false },
-      e: { running: false, finished: false, timeLeft: 20, skill: 5, challenge: 5, flowSec: 0, totalSec: 20, intOk: 0, intTotal: 0, bestFlowSec: 0 },
+      e: { running: false, finished: false, timeLeft: 35, flowSec: 0, totalSec: 35, tasksDone: 0, maxStreak: 0, level: 2, intOk: 0, intTotal: 0, bestTasks: 0 },
       r: { turn: 0, temp: 50, log: [], ended: false, styleUsed: [], realEvent: "", realReply: "", realRating: 0, phase: "npc" },
       m: { values: [], tasks: [], boundaryChoice: null, submitted: false, alignPct: 0, maxEnergy: 10 },
       a: { goalId: "", obsId: "", wish: "", outcome: "", obstacle: "", plan: "", drillDone: false, drillDefended: 0, drillTotal: 0, drillLog: [] },
@@ -411,15 +411,24 @@
         if (state.activeDay !== 1) state.activeDay = 1;
         startFlowRun(true);
       } else if (msg.type === "flowState" && flowRuntime) {
-        if (Number.isFinite(msg.challenge)) flowRuntime.challenge = clamp(Math.round(msg.challenge), 1, 10);
-        if (Number.isFinite(msg.skill)) flowRuntime.skill = clamp(Math.round(msg.skill), 1, 10);
+        if (Number.isFinite(msg.tasksDone)) state.e.tasksDone = Math.max(0, Math.floor(msg.tasksDone));
+        if (Number.isFinite(msg.level)) flowRuntime.level = clamp(Math.round(msg.level), 1, 3);
+        if (Number.isFinite(msg.streak)) flowRuntime.streak = Math.max(0, Math.floor(msg.streak));
+        if (typeof msg.zone === "string") flowRuntime.zone = msg.zone.slice(0, 12);
+        if (Number.isFinite(msg.flowSec)) state.e.flowSec = Math.max(0, +msg.flowSec);
+        if (Number.isFinite(msg.timeLeft)) state.e.timeLeft = clamp(+msg.timeLeft, 0, FLOW_DURATION);
+      } else if (msg.type === "flowFinish" && flowRuntime) {
+        if (Number.isFinite(msg.tasksDone)) state.e.tasksDone = Math.max(0, Math.floor(msg.tasksDone));
+        if (Number.isFinite(msg.maxStreak)) state.e.maxStreak = Math.max(0, Math.floor(msg.maxStreak));
+        if (Number.isFinite(msg.flowSec)) state.e.flowSec = Math.max(0, +msg.flowSec);
+        finishFlowRun(true);
       } else if (msg.type === "flowPopup" && flowRuntime && roomRole === "guest") {
         flowRuntime.popup = {
           id: `peer-${Date.now()}`,
           src: String(msg.src || "").slice(0, 16),
           msg: String(msg.msg || "").slice(0, 48),
           urgent: Boolean(msg.urgent),
-          ttl: 5.5
+          ttl: 6.0
         };
         sfx("alert");
         renderFlowLive();
@@ -429,7 +438,6 @@
           state.e.intOk += 1;
           sfx("shield");
         } else {
-          flowRuntime.skillDriftBias += 0.6;
           sfx("alert");
         }
         state.e.intTotal += 1;
@@ -730,52 +738,91 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 8. Day 02 — E：20 秒即時心流平衡遊戲（支援跨手機雙人分工！）
+  // 8. Day 02 — E：專注衝刺（依序點數字小任務＋動態難度＋不閃爍干擾守衛）
   // ---------------------------------------------------------------------------
-  function renderFlowSvg(skill, challenge) {
-    const mapX = v => 24 + v * 19;
-    const mapY = v => 204 - v * 18;
-    const px = mapX(skill);
-    const py = mapY(challenge);
-    return `
-      <svg class="flow-svg" viewBox="0 0 240 230" aria-label="即時心流圖">
-        <rect x="24" y="24" width="190" height="180" fill="var(--ef-panel)" stroke="var(--ef-ink)" stroke-width="1"/>
-        <polygon points="${mapX(0)},${mapY(1.5)} ${mapX(8.5)},${mapY(10)} ${mapX(10)},${mapY(10)} ${mapX(10)},${mapY(8.5)} ${mapX(1.5)},${mapY(0)} ${mapX(0)},${mapY(0)}" fill="#fffa00" fill-opacity="0.45"/>
-        <text x="64" y="62" font-size="11" font-weight="700" fill="var(--ef-ink-2)">焦慮</text>
-        <text x="148" y="182" font-size="11" font-weight="700" fill="var(--ef-ink-2)">無聊</text>
-        <text x="110" y="114" font-size="12" font-weight="800" fill="#161616" transform="rotate(-43 118 114)">FLOW</text>
-        <line x1="24" y1="204" x2="214" y2="204" stroke="var(--ef-ink)" stroke-width="1.5"/>
-        <line x1="24" y1="24" x2="24" y2="204" stroke="var(--ef-ink)" stroke-width="1.5"/>
-        <text x="119" y="224" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ef-ink)">能力 SKILL →</text>
-        <text x="12" y="114" text-anchor="middle" font-size="11" font-weight="700" fill="var(--ef-ink)" transform="rotate(-90 12 114)">挑戰 →</text>
-        <rect id="flowDot" x="${px - 7}" y="${py - 7}" width="14" height="14" fill="#161616" stroke="#fffa00" stroke-width="2.5"/>
-      </svg>
-    `;
+  const FLOW_DURATION = 35;
+  const FLOW_TIERS = {
+    1: { level: 1, name: "Lv.1 簡單", cols: 2, count: 4 },
+    2: { level: 2, name: "Lv.2 剛好", cols: 3, count: 6 },
+    3: { level: 3, name: "Lv.3 進階", cols: 3, count: 9 }
+  };
+
+  function makeShuffledNums(n) {
+    const arr = Array.from({ length: n }, (_, i) => i + 1);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function newFlowBoard(level) {
+    const tier = FLOW_TIERS[level] || FLOW_TIERS[2];
+    flowRuntime.level = tier.level;
+    flowRuntime.order = makeShuffledNums(tier.count);
+    flowRuntime.nextNum = 1;
+    flowRuntime.roundErrors = 0;
+    flowRuntime.roundStartedAt = Date.now();
+    flowRuntime.renderedBoardKey = "";
+  }
+
+  function updateFlowZone(lastRoundMs = null) {
+    if (!flowRuntime) return;
+    if (flowRuntime.level === 1 && lastRoundMs !== null && lastRoundMs < 2800 && flowRuntime.roundErrors === 0) {
+      flowRuntime.fastEasyCount = (flowRuntime.fastEasyCount || 0) + 1;
+      if (flowRuntime.fastEasyCount >= 1) {
+        flowRuntime.zone = "無聊";
+        flowRuntime.suggest = "up";
+        flowRuntime.advisor = "太順了容易分心，點「+ 挑戰」升一階進入心流。";
+        return;
+      }
+    }
+    if (flowRuntime.level > 1 && flowRuntime.roundErrors >= 2) {
+      flowRuntime.zone = "焦慮";
+      flowRuntime.suggest = "down";
+      flowRuntime.advisor = "連續誤觸代表門檻偏高，點「− 拆小」降一階穩住節奏。";
+      return;
+    }
+    flowRuntime.zone = "FLOW";
+    flowRuntime.suggest = "";
+    flowRuntime.advisor = "節奏剛好！維持專注，同時分辨下方通知是否真的緊急。";
   }
 
   function startFlowRun(fromPeer = false) {
     stopTimers();
     const isRoomGuest = state.mode === "room" && roomConnected && roomRole === "guest";
+    const startTier = state.week.stress >= 70 ? 1 : 2;
     state.e.running = true;
     state.e.finished = false;
-    state.e.timeLeft = 20;
+    state.e.timeLeft = FLOW_DURATION;
     state.e.flowSec = 0;
+    state.e.tasksDone = 0;
+    state.e.maxStreak = 0;
     state.e.intOk = 0;
     state.e.intTotal = 0;
+    state.e.level = startTier;
 
-      flowRuntime = {
-      skill: 5,
-      challenge: 5,
-      driftDir: 1,
-      skillDriftBias: state.week.stress >= 60 ? 0.5 : 0,
+    flowRuntime = {
+      level: startTier,
+      order: [],
+      nextNum: 1,
+      roundErrors: 0,
+      roundStartedAt: Date.now(),
+      fastEasyCount: 0,
+      streak: 0,
+      zone: "FLOW",
+      suggest: "",
+      advisor: "依序點擊 01 → 02 → …，需要調整難度可隨時按「− 拆小 / + 挑戰」。",
       popup: null,
-      renderedPopupId: "",
-      draggingSlider: false,
-      nextPopupAt: 16.5,
+      renderedPopupId: "__init__",
+      renderedBoardKey: "",
+      nextPopupAt: 29,
       intIdx: 0,
+      tickCount: 0,
       isRoomGuest
     };
 
+    if (!isRoomGuest) newFlowBoard(startTier);
     if (!fromPeer && state.mode === "room" && roomConnected && roomRole === "host") {
       sendPeer({ type: "flowStart" });
     }
@@ -784,30 +831,35 @@
 
     trackInterval(() => {
       if (!flowRuntime) return;
+      flowRuntime.tickCount += 1;
       state.e.timeLeft = Math.max(0, +(state.e.timeLeft - 0.1).toFixed(1));
 
       if (!isRoomGuest) {
-        // 任務壓力漂移：壓力越高越容易往焦慮或無聊偏
-        const speed = 0.08 + (state.week.stress / 600) + (flowRuntime.skillDriftBias * 0.04);
-        if (Math.random() < 0.04) flowRuntime.driftDir *= -1;
-        flowRuntime.challenge = clamp(flowRuntime.challenge + flowRuntime.driftDir * speed, 1, 10);
+        if (flowRuntime.zone === "FLOW") {
+          state.e.flowSec = +(state.e.flowSec + 0.1).toFixed(1);
+        }
 
-        const inFlow = Math.abs(flowRuntime.challenge - flowRuntime.skill) <= 1.2;
-        if (inFlow) state.e.flowSec = +(state.e.flowSec + 0.1).toFixed(1);
-
-        // 跳出干擾訊息
         if (!flowRuntime.popup && state.e.timeLeft <= flowRuntime.nextPopupAt && flowRuntime.intIdx < E_INTERRUPTS.length) {
           const tpl = E_INTERRUPTS[flowRuntime.intIdx++];
-          flowRuntime.popup = { ...tpl, id: `pop-${flowRuntime.intIdx}-${Date.now()}`, ttl: 5.5 };
-          flowRuntime.nextPopupAt = state.e.timeLeft - 5.2;
+          flowRuntime.popup = { ...tpl, id: `pop-${flowRuntime.intIdx}-${Date.now()}`, ttl: 6.0 };
+          flowRuntime.nextPopupAt = state.e.timeLeft - 7.8;
           if (state.mode === "room" && roomConnected) {
             sendPeer({ type: "flowPopup", src: tpl.src, msg: tpl.msg, urgent: tpl.urgent });
           } else {
             sfx("alert");
           }
         }
-        if (state.mode === "room" && roomConnected) {
-          sendPeer({ type: "flowState", challenge: flowRuntime.challenge, skill: flowRuntime.skill });
+
+        if (state.mode === "room" && roomConnected && flowRuntime.tickCount % 3 === 0) {
+          sendPeer({
+            type: "flowState",
+            tasksDone: state.e.tasksDone,
+            level: flowRuntime.level,
+            streak: flowRuntime.streak,
+            zone: flowRuntime.zone,
+            flowSec: state.e.flowSec,
+            timeLeft: state.e.timeLeft
+          });
         }
       }
 
@@ -821,42 +873,116 @@
 
       renderFlowLive();
 
-      if (state.e.timeLeft <= 0) {
-        finishFlowRun();
+      if (state.e.timeLeft <= 0 && !isRoomGuest) {
+        finishFlowRun(false);
       }
     }, 100);
+  }
+
+  function changeFlowTier(delta) {
+    if (!flowRuntime || flowRuntime.isRoomGuest) return;
+    const next = clamp(flowRuntime.level + delta, 1, 3);
+    if (next === flowRuntime.level) return;
+    flowRuntime.fastEasyCount = 0;
+    newFlowBoard(next);
+    state.e.level = next;
+    flowRuntime.zone = "FLOW";
+    flowRuntime.suggest = "";
+    flowRuntime.advisor = delta > 0 ? "已升一階挑戰，保持掃描節奏。" : "已拆小任務，先找回順手的啟動感。";
+    sfx("click");
+    renderFlowLive();
+  }
+
+  function onSprintTileClick(num, btnEl) {
+    if (!flowRuntime || flowRuntime.isRoomGuest) return;
+    const tier = FLOW_TIERS[flowRuntime.level];
+    if (num === flowRuntime.nextNum) {
+      btnEl.classList.add("hit");
+      btnEl.disabled = true;
+      flowRuntime.nextNum += 1;
+      sfx("click");
+      const nextEl = document.getElementById("sprintNextLabel");
+      if (nextEl) nextEl.textContent = flowRuntime.nextNum <= tier.count ? `NEXT: ${String(flowRuntime.nextNum).padStart(2, "0")}` : "CLEAR";
+
+      if (flowRuntime.nextNum > tier.count) {
+        const elapsedMs = Date.now() - flowRuntime.roundStartedAt;
+        state.e.tasksDone += 1;
+        flowRuntime.streak += 1;
+        state.e.maxStreak = Math.max(state.e.maxStreak || 0, flowRuntime.streak);
+        updateFlowZone(elapsedMs);
+        sfx("good");
+        newFlowBoard(flowRuntime.level);
+        renderFlowLive();
+      }
+    } else {
+      flowRuntime.roundErrors += 1;
+      flowRuntime.streak = 0;
+      btnEl.classList.add("wrong");
+      setTimeout(() => btnEl.classList.remove("wrong"), 160);
+      updateFlowZone(null);
+      sfx("alert");
+      renderFlowLive();
+    }
   }
 
   function renderFlowLive() {
     if (!flowRuntime) return;
     const fill = document.getElementById("flowTimerFill");
-    if (fill) fill.style.width = `${(state.e.timeLeft / 20) * 100}%`;
-    const dot = document.getElementById("flowDot");
-    if (dot) {
-      dot.setAttribute("x", 24 + flowRuntime.skill * 19 - 7);
-      dot.setAttribute("y", 204 - flowRuntime.challenge * 18 - 7);
-    }
-    const secEl = document.getElementById("liveFlowSec");
-    if (secEl) secEl.textContent = `${state.e.flowSec.toFixed(1)}s`;
+    if (fill) fill.style.width = `${(state.e.timeLeft / FLOW_DURATION) * 100}%`;
+
     const timeEl = document.getElementById("liveTimeLeft");
     if (timeEl) timeEl.textContent = `${state.e.timeLeft.toFixed(0)}s`;
+    const tasksEl = document.getElementById("liveTasksDone");
+    if (tasksEl) tasksEl.textContent = `${state.e.tasksDone}`;
     const zoneEl = document.getElementById("liveZone");
     if (zoneEl) {
-      const diff = flowRuntime.challenge - flowRuntime.skill;
-      const inFlow = Math.abs(diff) <= 1.2;
-      zoneEl.textContent = inFlow ? "FLOW" : diff > 1.2 ? "焦慮" : "無聊";
-      zoneEl.parentElement.classList.toggle("in-flow", inFlow);
+      zoneEl.textContent = flowRuntime.zone;
+      zoneEl.parentElement.classList.toggle("in-flow", flowRuntime.zone === "FLOW");
     }
-    const slider = document.getElementById("flowLiveSlider");
-    if (slider && !flowRuntime.isRoomGuest && !flowRuntime.draggingSlider && document.activeElement !== slider) {
-      slider.value = String(Math.round(flowRuntime.challenge));
+    const advEl = document.getElementById("sprintAdvisor");
+    if (advEl) advEl.textContent = flowRuntime.advisor;
+
+    const downBtn = document.getElementById("tierDownBtn");
+    const upBtn = document.getElementById("tierUpBtn");
+    const lblEl = document.getElementById("tierLabel");
+    if (lblEl) lblEl.textContent = FLOW_TIERS[flowRuntime.level].name;
+    if (downBtn) {
+      downBtn.disabled = flowRuntime.level <= 1;
+      downBtn.classList.toggle("tier-suggest", flowRuntime.suggest === "down");
+    }
+    if (upBtn) {
+      upBtn.disabled = flowRuntime.level >= 3;
+      upBtn.classList.toggle("tier-suggest", flowRuntime.suggest === "up");
     }
 
+    // 只在換新棋盤時重建格線（避免點擊閃爍）
+    const gridWrap = document.getElementById("sprintGridWrap");
+    if (gridWrap && !flowRuntime.isRoomGuest) {
+      const boardKey = `${flowRuntime.level}-${flowRuntime.order.join(",")}`;
+      if (flowRuntime.renderedBoardKey !== boardKey) {
+        flowRuntime.renderedBoardKey = boardKey;
+        const tier = FLOW_TIERS[flowRuntime.level];
+        gridWrap.innerHTML = `
+          <div class="sprint-grid cols-${tier.cols}">
+            ${flowRuntime.order.map(n => `
+              <button type="button" class="sprint-tile" data-snum="${n}">${String(n).padStart(2, "0")}</button>
+            `).join("")}
+          </div>
+        `;
+        gridWrap.querySelectorAll("[data-snum]").forEach(btn => {
+          btn.addEventListener("click", () => onSprintTileClick(Number(btn.dataset.snum), btn));
+        });
+        const nextEl = document.getElementById("sprintNextLabel");
+        if (nextEl) nextEl.textContent = `NEXT: ${String(flowRuntime.nextNum).padStart(2, "0")}`;
+      }
+    }
+
+    // 固定獨立槽位：只在 popup id 改變時重建 DOM（徹底杜絕閃爍）
     const popWrap = document.getElementById("flowPopupSlot");
     if (popWrap) {
       const p = flowRuntime.popup;
       const canHandlePopup = !(state.mode === "room" && roomConnected && roomRole === "host");
-      const targetId = p ? (canHandlePopup ? p.id : `wait-${p.id}`) : "";
+      const targetId = p ? (canHandlePopup ? p.id : `wait-${p.id}`) : "idle";
 
       if (flowRuntime.renderedPopupId !== targetId) {
         flowRuntime.renderedPopupId = targetId;
@@ -866,17 +992,17 @@
               <div class="int-head"><span>// ${escapeHtml(p.src)}</span><span id="intPopupTtl">${p.ttl.toFixed(1)}s</span></div>
               <p>${escapeHtml(p.msg)}</p>
               <div class="btn-pair">
-                <button type="button" class="ef-btn ef-cut-btn" id="intDeferBtn">擋掉（非急件）</button>
-                <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="intHandleBtn">接下（真急件）</button>
+                <button type="button" class="ef-btn ef-cut-btn" id="intDeferBtn">略過（非急件）</button>
+                <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="intHandleBtn">處理（真急件）</button>
               </div>
             </div>
           `;
           document.getElementById("intDeferBtn")?.addEventListener("click", () => handleFlowPopup(false));
           document.getElementById("intHandleBtn")?.addEventListener("click", () => handleFlowPopup(true));
         } else if (p && !canHandlePopup) {
-          popWrap.innerHTML = `<div class="ef-notice">夥伴正在處理彈出的干擾訊息…</div>`;
+          popWrap.innerHTML = `<div class="popup-idle">夥伴（守門員）正在幫你判斷彈出的通知…</div>`;
         } else {
-          popWrap.innerHTML = "";
+          popWrap.innerHTML = `<div class="popup-idle">通知守衛待機中（有訊息時會在這裡穩定顯示，不會遮擋任務格）</div>`;
         }
       } else if (p && canHandlePopup) {
         const ttlEl = document.getElementById("intPopupTtl");
@@ -896,26 +1022,34 @@
       state.e.intOk += 1;
       sfx("shield");
     } else {
-      flowRuntime.skillDriftBias += 0.7;
+      flowRuntime.zone = "焦慮";
+      flowRuntime.advisor = accepted ? "這是假急件，被中斷會打亂專注節奏。" : "這是真急件，忽略它會讓後續壓力變大。";
       sfx("alert");
     }
     flowRuntime.popup = null;
     renderFlowLive();
   }
 
-  function finishFlowRun() {
+  function finishFlowRun(fromPeer = false) {
+    if (!fromPeer && state.mode === "room" && roomConnected && roomRole === "host") {
+      sendPeer({
+        type: "flowFinish",
+        tasksDone: state.e.tasksDone,
+        maxStreak: state.e.maxStreak,
+        flowSec: state.e.flowSec
+      });
+    }
     stopTimers();
     state.e.running = false;
     state.e.finished = true;
-    state.e.bestFlowSec = Math.max(state.e.bestFlowSec || 0, state.e.flowSec);
+    state.e.bestTasks = Math.max(state.e.bestTasks || 0, state.e.tasksDone);
     state.done.e = true;
-    const ratio = state.e.flowSec / 20;
-    state.week.focus = clamp(Math.round(ratio * 100), 10, 100);
-    // 跨日連動：干擾判斷失誤多，Day 04 精力真的減少
+    const ratio = clamp(state.e.flowSec / FLOW_DURATION, 0, 1);
+    state.week.focus = clamp(Math.round(ratio * 100), 15, 100);
     const missed = Math.max(0, state.e.intTotal - state.e.intOk);
     state.week.energy = clamp(10 - Math.min(3, missed), 6, 10);
     state.m.maxEnergy = state.week.energy;
-    recordChoice(`Day 02 心流停留 ${state.e.flowSec.toFixed(1)}s（Day 04 精力上限 ${state.week.energy}）`);
+    recordChoice(`Day 02 專注衝刺完成 ${state.e.tasksDone} 輪（Day 04 精力上限 ${state.week.energy}）`);
     sfx("clear");
     saveState();
     renderAll();
@@ -924,16 +1058,17 @@
   function renderDayE(root) {
     const pack = getPack();
     const isRoom = state.mode === "room" && roomConnected;
+    const isGuest = isRoom && roomRole === "guest";
     const roleLabel = isRoom
-      ? (roomRole === "host" ? "你是房主：負責拉滑桿守住 FLOW" : "你是夥伴：負責攔截假干擾／放行真急件")
-      : (state.mode === "duo" ? "同機分工：一人管滑桿、一人點干擾通知！" : "用滑桿把方塊留在黃色 FLOW 區，同時擋掉假干擾。");
+      ? (isGuest ? "你是守門員：監看夥伴專注進度，幫他擋掉假急件、放行真急件。" : "你是執行者：依序點完數字任務（01 → N），夥伴會幫你擋通知。")
+      : (state.mode === "duo" ? "同機分工：一人點中央數字任務，另一人幫他處理下方通知！" : "依序點擊數字任務完成多輪衝刺，太簡單可升一階、常誤觸可拆小，並分辨下方真／假通知。");
 
     root.innerHTML = `
       <div class="ef-plate">
         <div class="plate-head">
           <div>
             <span class="ef-eyebrow">// DAY 02 │ ${escapeHtml(pack.eTaskName)}</span>
-            <h2>即時心流平衡（E）</h2>
+            <h2>專注衝刺（E）</h2>
           </div>
           <span class="ef-tag ${state.done.e ? "ef-tag-active" : ""}">${state.done.e ? "DONE" : "02 / 05"}</span>
         </div>
@@ -941,45 +1076,50 @@
         <div class="scenario-box">${escapeHtml(roleLabel)}</div>
 
         ${!state.e.running && !state.e.finished ? `
-          <div class="flow-arena">
-            <div class="flow-chart-wrap">${renderFlowSvg(5, 5)}</div>
-            <div>
-              <p class="muted-text" style="margin-bottom:10px;">
-                回合長度 <strong>20 秒</strong>。壓力值目前為 <strong>${state.week.stress}</strong>（越高，光點漂移越快）。
-              </p>
-              <button type="button" class="ef-btn ef-btn-primary ef-btn-lg ef-cut-btn" id="startFlowBtn" ${isRoom && roomRole === "guest" ? "disabled" : ""}>
-                ${isRoom && roomRole === "guest" ? "等待房主開始回合…" : "開始 20 秒專注回合"}
-              </button>
-            </div>
-          </div>
+          <p class="muted-text" style="margin-bottom:12px;">
+            每局 <strong>${FLOW_DURATION} 秒</strong>，沒有懲罰或扣命。開始前目前壓力 <strong>${state.week.stress}</strong>${state.week.stress >= 70 ? "（偏高，預設從 Lv.1 簡單熱身）" : "（預設從 Lv.2 適配難度開始）"}。
+          </p>
+          <button type="button" class="ef-btn ef-btn-primary ef-btn-lg ef-cut-btn" id="startFlowBtn" ${isGuest ? "disabled" : ""}>
+            ${isGuest ? "等待房主開始衝刺…" : `開始 ${FLOW_DURATION} 秒專注衝刺`}
+          </button>
         ` : ""}
 
         ${state.e.running ? `
-          <div class="timer-bar"><div id="flowTimerFill" class="timer-fill" style="width:100%"></div></div>
-          <div class="flow-arena">
-            <div class="flow-chart-wrap">${renderFlowSvg(flowRuntime?.skill ?? 5, flowRuntime?.challenge ?? 5)}</div>
-            <div>
-              <div class="flow-stats-grid">
-                <div class="flow-stat"><span>TIME</span><strong id="liveTimeLeft" class="ef-num">20s</strong></div>
-                <div class="flow-stat"><span>FLOW</span><strong id="liveFlowSec" class="ef-num">0.0s</strong></div>
-                <div class="flow-stat in-flow"><span>ZONE</span><strong id="liveZone">FLOW</strong></div>
-              </div>
-              <label for="flowLiveSlider" class="muted-text">挑戰調節（電腦可用 ↑ / ↓ 鍵）</label>
-              <input id="flowLiveSlider" class="live-slider" type="range" min="1" max="10" step="1" value="5" ${isRoom && roomRole === "guest" ? "disabled" : ""} />
-              <div id="flowPopupSlot"></div>
-            </div>
+          <div class="timer-bar"><div id="flowTimerFill" class="timer-fill" style="width:${(state.e.timeLeft / FLOW_DURATION) * 100}%"></div></div>
+          <div class="flow-stats-grid">
+            <div class="flow-stat"><span>TIME</span><strong id="liveTimeLeft" class="ef-num">${state.e.timeLeft.toFixed(0)}s</strong></div>
+            <div class="flow-stat"><span>DONE</span><strong id="liveTasksDone" class="ef-num">${state.e.tasksDone}</strong></div>
+            <div class="flow-stat in-flow"><span>ZONE</span><strong id="liveZone">${flowRuntime?.zone || "FLOW"}</strong></div>
           </div>
+
+          ${!isGuest ? `
+            <div class="sprint-head">
+              <span id="sprintNextLabel" class="sprint-next">NEXT: 01</span>
+              <div class="tier-controls">
+                <button type="button" class="tier-btn" id="tierDownBtn">− 拆小</button>
+                <span id="tierLabel" class="tier-label">${FLOW_TIERS[flowRuntime?.level || 2].name}</span>
+                <button type="button" class="tier-btn" id="tierUpBtn">+ 挑戰</button>
+              </div>
+            </div>
+            <div id="sprintGridWrap"></div>
+            <p id="sprintAdvisor" class="sprint-advisor">${escapeHtml(flowRuntime?.advisor || "")}</p>
+          ` : `
+            <div class="ef-notice"><strong>守門員視角：</strong>夥伴正在解中央任務，請專心幫他過濾下方彈出的通知。</div>
+          `}
+
+          <div id="flowPopupSlot" class="popup-slot-fixed"></div>
         ` : ""}
 
         ${state.e.finished ? `
           <div class="ef-notice">
-            <strong>實測結果：</strong>心流停留 <strong>${state.e.flowSec.toFixed(1)} / 20 秒</strong>（${Math.round(state.e.flowSec / 20 * 100)}%）；
-            干擾攔截正確 <strong>${state.e.intOk} / ${Math.max(1, state.e.intTotal)}</strong>。
+            <strong>衝刺結算：</strong>完成 <strong>${state.e.tasksDone} 輪</strong>任務（最高連擊 ${state.e.maxStreak || 0}）；
+            心流停留 <strong>${state.e.flowSec.toFixed(1)} / ${FLOW_DURATION} 秒</strong>；
+            通知判斷正確 <strong>${state.e.intOk} / ${Math.max(1, state.e.intTotal)}</strong>。
             <p>跨日連動：Day 04 可配置精力更新為 <strong>${state.week.energy} 點</strong>。</p>
           </div>
           ${principleHtml("e")}
           <div class="action-row">
-            <button type="button" class="ef-btn ef-cut-btn" id="retryFlowBtn">再挑戰一次</button>
+            <button type="button" class="ef-btn ef-cut-btn" id="retryFlowBtn" ${isGuest ? "disabled" : ""}>再衝刺一次</button>
             ${nextDayButton(1)}
           </div>
         ` : ""}
@@ -988,14 +1128,12 @@
 
     document.getElementById("startFlowBtn")?.addEventListener("click", () => startFlowRun(false));
     document.getElementById("retryFlowBtn")?.addEventListener("click", () => startFlowRun(false));
-    const slider = document.getElementById("flowLiveSlider");
-    if (slider) {
-      slider.addEventListener("pointerdown", () => { if (flowRuntime) flowRuntime.draggingSlider = true; });
-      slider.addEventListener("pointerup", () => { if (flowRuntime) flowRuntime.draggingSlider = false; });
-      slider.addEventListener("pointercancel", () => { if (flowRuntime) flowRuntime.draggingSlider = false; });
-      slider.addEventListener("input", () => {
-        if (flowRuntime) flowRuntime.challenge = Number(slider.value);
-      });
+    document.getElementById("tierDownBtn")?.addEventListener("click", () => changeFlowTier(-1));
+    document.getElementById("tierUpBtn")?.addEventListener("click", () => changeFlowTier(1));
+    if (state.e.running && flowRuntime) {
+      flowRuntime.renderedBoardKey = "";
+      flowRuntime.renderedPopupId = "__init__";
+      renderFlowLive();
     }
     bindNextButtons(root);
   }
@@ -1828,7 +1966,7 @@
       </div>
       <div class="report-rows">
         <div class="report-row"><span class="ef-tag ${state.done.p ? "ef-tag-active" : ""}">P</span><span>快篩與具體歸因</span><span class="r-val">${state.done.p ? `${state.p.hits} / ${state.p.causeHits}` : "—"}</span></div>
-        <div class="report-row"><span class="ef-tag ${state.done.e ? "ef-tag-active" : ""}">E</span><span>心流停留秒數</span><span class="r-val">${state.done.e ? `${state.e.flowSec.toFixed(1)}s` : "—"}</span></div>
+        <div class="report-row"><span class="ef-tag ${state.done.e ? "ef-tag-active" : ""}">E</span><span>專注衝刺／心流</span><span class="r-val">${state.done.e ? `${state.e.tasksDone || 0} 輪 │ ${state.e.flowSec.toFixed(1)}s` : "—"}</span></div>
         <div class="report-row"><span class="ef-tag ${state.done.r ? "ef-tag-active" : ""}">R</span><span>關係信任值</span><span class="r-val">${state.week.trust}</span></div>
         <div class="report-row"><span class="ef-tag ${state.done.m ? "ef-tag-active" : ""}">M</span><span>個人價值一致率</span><span class="r-val">${state.done.m ? `${state.m.alignPct}%` : "—"}</span></div>
         <div class="report-row"><span class="ef-tag ${state.done.a ? "ef-tag-active" : ""}">A</span><span>阻礙實戰攔截</span><span class="r-val">${state.done.a ? `${state.a.drillDefended}/${state.a.drillTotal}` : "—"}</span></div>
@@ -2029,8 +2167,8 @@
         if (e.key === "ArrowLeft") document.getElementById("swipeLeftBtn")?.click();
         if (e.key === "ArrowRight") document.getElementById("swipeRightBtn")?.click();
       } else if (state.activeDay === 1 && flowRuntime && !flowRuntime.isRoomGuest) {
-        if (e.key === "ArrowUp") flowRuntime.challenge = clamp(flowRuntime.challenge + 1, 1, 10);
-        if (e.key === "ArrowDown") flowRuntime.challenge = clamp(flowRuntime.challenge - 1, 1, 10);
+        if (e.key === "ArrowUp") changeFlowTier(1);
+        if (e.key === "ArrowDown") changeFlowTier(-1);
       }
     });
   }
