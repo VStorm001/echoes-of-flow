@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192">
+  <polygon points="0,0 192,0 192,154 154,192 0,192" fill="#161616"/>
+  <rect x="0" y="0" width="64" height="10" fill="#FF00F0"/>
+  <rect x="64" y="0" width="64" height="10" fill="#FFFA00"/>
+  <rect x="128" y="0" width="64" height="10" fill="#00FFA2"/>
+  <line x1="26" y1="96" x2="96" y2="96" stroke="#FFB31F" stroke-width="10"/>
+  <line x1="96" y1="96" x2="166" y2="96" stroke="#7DE6FF" stroke-width="10"/>
+  <line x1="96" y1="34" x2="96" y2="158" stroke="#EDEDED" stroke-width="4" opacity="0.45"/>
+  <polygon points="96,56 136,96 96,136 56,96" fill="#161616" stroke="#FFFA00" stroke-width="9"/>
+  <rect x="86" y="86" width="20" height="20" fill="#FFFA00"/>
+</svg>

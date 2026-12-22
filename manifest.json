@@ -1,0 +1,19 @@
+{
+  "name": "微光共振 Echoes of Flow",
+  "short_name": "微光共振",
+  "description": "結合正向心理學 PERMA 的跨平台光束解謎與音樂和聲小遊戲，支援單人與同機雙人合作。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F4F4F2",
+  "theme_color": "#161616",
+  "orientation": "portrait-primary",
+  "lang": "zh-Hant",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
