@@ -147,12 +147,6 @@
     { id: "t7", text: "學 25 分鐘一直想補的新技能", cost: 2, values: ["growth", "craft"] }
   ];
 
-  const WOOP_TEMPLATES = [
-    { name: "報告不熬夜", wish: "週五前完成初稿", outcome: "週末能真正休息", obstacle: "打開空白頁覺得太大就先滑手機", plan: "如果打開文件想滑手機，我就先寫 3 個小標題。" },
-    { name: "規律運動", wish: "本週運動 3 次各 20 分鐘", outcome: "白天精神較穩、更好睡", obstacle: "回家太累只想躺床", plan: "如果一回家想躺床，我就先換球鞋去樓下走 5 分鐘。" },
-    { name: "固定學英文", wish: "連續 5 天每天讀 25 分鐘", outcome: "不再臨考焦慮", obstacle: "覺得讀 25 分鐘沒用就放棄", plan: "如果不想讀滿 25 分鐘，我就先做 3 題停下來也可以。" }
-  ];
-
   // ---------------------------------------------------------------------------
   // 2. 狀態管理與存檔容錯
   // ---------------------------------------------------------------------------
@@ -172,7 +166,7 @@
       e: { running: false, finished: false, timeLeft: 20, skill: 5, challenge: 5, flowSec: 0, totalSec: 20, intOk: 0, intTotal: 0, bestFlowSec: 0 },
       r: { turn: 0, temp: 50, log: [], ended: false, styleUsed: [], realEvent: "", realReply: "", realRating: 0, phase: "npc" },
       m: { values: [], tasks: [], boundaryChoice: null, submitted: false, alignPct: 0, maxEnergy: 10 },
-      a: { wish: "", outcome: "", obstacle: "", plan: "", drillDone: false, drillDefended: 0, drillTotal: 0 },
+      a: { goalId: "", obsId: "", wish: "", outcome: "", obstacle: "", plan: "", drillDone: false, drillDefended: 0, drillTotal: 0, drillLog: [] },
       peerCards: []
     };
   }
@@ -1354,128 +1348,277 @@
   }
 
   // ---------------------------------------------------------------------------
-  // 11. Day 05 — A：WOOP 結構檢查 ＋ 15 秒阻礙實戰演練！
+  // 11. Day 05 — A：點選式 WOOP（免打字）＋ 情境對應實戰演練
   // ---------------------------------------------------------------------------
-  function checkPlanStructure(plan) {
-    const p = plan.trim();
-    const hasTrigger = /如果|當|每當|一旦/.test(p);
-    const hasAction = /就|先|立刻|馬上/.test(p);
-    return hasTrigger && hasAction && p.length >= 10;
+  const WOOP_GOALS = [
+    { id: "report", label: "提前完成報告初稿", wish: "週五前完成報告初稿，不用半夜熬夜", outcome: "週末能真正休息並有餘裕檢查" },
+    { id: "move", label: "養成規律運動", wish: "本週運動 3 次，每次 20 分鐘", outcome: "白天精神較穩、晚上更好睡" },
+    { id: "study", label: "固定每天學英文／技能", wish: "連續 5 天每天專注練 25 分鐘", outcome: "累積穩定進度，降低期限焦慮" }
+  ];
+
+  const WOOP_OBSTACLES = [
+    { id: "blank", label: "一打開就覺得太大，先滑手機逃避" },
+    { id: "perfect", label: "覺得還沒準備好，一直查資料不敢開始" },
+    { id: "tired", label: "下班／下課太累，坐下就想明天再說" }
+  ];
+
+  const WOOP_PLANS = {
+    blank: [
+      { id: "b_ok", text: "如果我想切去看手機，就先關分頁只寫 3 個小標題 / 熱身 5 分鐘。", valid: true, why: "具明確觸發條件與最小可啟動動作。" },
+      { id: "b_vague", text: "我明天一定要更有自制力，認真把事情做完。", valid: false, why: "這是抽象口號，遇到阻礙當下不知道第一步要做什麼。" }
+    ],
+    perfect: [
+      { id: "p_ok", text: "如果我想再多查資料，就先設 15 分鐘做出一版 60% 的草稿。", valid: true, why: "把啟動門檻降到可交付的粗糙版本，先打破凍結。" },
+      { id: "p_vague", text: "我要把每個細節都準備到最好再一次開始。", valid: false, why: "完美主義門檻反而會讓開始時間無限延後。" }
+    ],
+    tired: [
+      { id: "t_ok", text: "如果我一回家就想躺床，就先放好鞋／翻開 1 頁，允許做 5 分鐘就停。", valid: true, why: "低阻力物理觸發，適合精力低檔的真實狀態。" },
+      { id: "t_vague", text: "不管多累我都要咬牙撐滿 2 小時。", valid: false, why: "低精力硬撐容易讓隔天直接放棄整週計畫。" }
+    ]
+  };
+
+  function buildDrillRounds() {
+    const goal = WOOP_GOALS.find(g => g.id === state.a.goalId) || WOOP_GOALS[0];
+    const obsText = state.a.obstacle.trim() || WOOP_OBSTACLES[0].label;
+    const planText = state.a.plan.trim();
+    const hasTrust = state.week.trust >= 60;
+    const highStress = state.week.stress >= 60;
+
+    const r3 = hasTrust
+      ? {
+          kind: "support",
+          tag: "// FRIEND SUPPORT",
+          prompt: "Day 03 累積了高信任！夥伴私訊你：「要不要開 20 分鐘語音，各自把開頭跑起來？」",
+          opts: [
+            { label: "接受支援，一起開個頭（專注 +8，壓力 −4）", quality: "good", stress: -4, focus: 8, result: "善用關係支持本來就是 PERMA 的一部分，不需要什麼都自己扛。" },
+            { label: "客氣婉拒：「沒關係我自己弄」（壓力 +5）", quality: "ok", stress: 5, focus: 0, result: "沒錯但錯失了現成的啟動助力。" }
+          ]
+        }
+      : highStress
+        ? {
+            kind: "rest",
+            tag: "// FATIGUE SIGNAL",
+            prompt: "身體訊號：你今天壓力偏高、頭很漲，離原本想做的時間還剩 40 分鐘。",
+            opts: [
+              { label: "設 15 分鐘鬧鐘閉眼休息，響了再做 10 分鐘（壓力 −8）", quality: "good", stress: -8, focus: 6, result: "有邊界的短休能恢復判斷力，比硬撐更持久。" },
+              { label: "灌一杯黑咖啡直接硬推到完成（壓力 +12）", quality: "bad", stress: 12, focus: 2, result: "雖然推進了一點，但透支會拖垮後續幾天的穩定度。" },
+              { label: "乾脆不設鬧鐘滑手機到睡覺", quality: "bad", stress: 4, focus: -8, result: "沒有邊界的休息通常會變成自責與拖延。" }
+            ]
+          }
+        : {
+            kind: "tempt",
+            tag: "// DISTRACTION",
+            prompt: "朋友臨時敲你：「現在出門吃宵夜嗎？」但你今天的目標還沒開頭。",
+            opts: [
+              { label: "回「我先做 15 分鐘收個頭，晚點或週末再約」", quality: "good", stress: -2, focus: 6, result: "既維持關係，也守住自己當晚的優先順序。" },
+              { label: "直接關電腦衝出門，計畫明天再說", quality: "bad", stress: 5, focus: -8, result: "連續破窗容易讓整週節奏垮掉。" }
+            ]
+          };
+
+    return [
+      {
+        kind: "obstacle",
+        tag: "// ROUND 01 │ YOUR OBSTACLE",
+        prompt: `目標「${goal.label}」剛要啟動，你選的阻礙出現了：「${obsText}」`,
+        opts: [
+          { label: `執行你的計畫：${planText}`, quality: "good", stress: -4, focus: 10, result: "直接啟動預設好的 If-Then 動作，省下猶豫消耗。" },
+          { label: "告訴自己「振作一點，今天一定要做滿」（硬靠意志力）", quality: "ok", stress: 8, focus: 3, result: "意志力在高疲憊時最容易失效，建議改用更小的具體動作。" },
+          { label: "算了，明天狀態好再一次補完", quality: "bad", stress: 6, focus: -8, result: "把壓力往後推通常會讓明天門檻更高。" }
+        ]
+      },
+      {
+        kind: "trap",
+        tag: "// ROUND 02 │ PERFECTIONISM",
+        prompt: "做到一半你冒出念頭：「現在弄起來好粗略，不如重查資料弄到完美再交／再繼續。」",
+        opts: [
+          { label: "先留一個 60% 的可修改版本，收工前再微調", quality: "good", stress: -4, focus: 8, result: "完成度優先於完美，能有效打破中途卡死。" },
+          { label: "再開 12 個分頁繼續查，結果兩小時沒新增進度", quality: "bad", stress: 9, focus: -6, result: "偽裝成努力的逃避，是最耗精力的隱形拖延。" }
+        ]
+      },
+      r3,
+      {
+        kind: "finish",
+        tag: "// ROUND 04 │ SUSTAIN",
+        prompt: "已經完成今天預定的最小步驟了！現在要怎麼收尾？",
+        opts: [
+          { label: "先停下來，寫下一句「明天打開時要做的第一步」", quality: "good", stress: -4, focus: 6, result: "這讓明天幾乎不用重新暖機，習慣最容易長久維持。" },
+          { label: "趁現在有感覺，熬夜再多硬衝 2 小時", quality: "ok", stress: 10, focus: 4, result: "短期多做一點，但容易透支隔天啟動的力氣。" }
+        ]
+      }
+    ];
   }
 
   function startDrill() {
     stopTimers();
-    const backup = state.week.trust >= 60;
-    const threats = [
-      state.a.obstacle.trim(),
-      "「算了啦，明天精神好再開始」",
-      "「只做 5 分鐘根本沒差，不如不做」",
-      backup ? "「夥伴私訊提醒你：先一起開個頭？」" : "「好累喔，滑一下手機再動」"
-    ];
+    const rounds = buildDrillRounds();
     drillRuntime = {
-      timeLeft: 15,
       idx: 0,
-      threats,
-      defended: 0,
-      total: threats.length,
-      backup
+      rounds,
+      goodCount: 0,
+      log: [],
+      feedback: ""
     };
     sfx("click");
     renderAll();
-
-    trackInterval(() => {
-      if (!drillRuntime) return;
-      drillRuntime.timeLeft = Math.max(0, +(drillRuntime.timeLeft - 0.1).toFixed(1));
-      const tEl = document.getElementById("drillTimer");
-      if (tEl) tEl.textContent = `${drillRuntime.timeLeft.toFixed(0)}s`;
-      const fEl = document.getElementById("drillBar");
-      if (fEl) fEl.style.width = `${(drillRuntime.timeLeft / 15) * 100}%`;
-      if (drillRuntime.timeLeft <= 0) finishDrill();
-    }, 100);
   }
 
-  function finishDrill() {
+  function answerDrill(optIdx) {
     if (!drillRuntime) return;
-    const d = drillRuntime;
-    stopTimers();
-    state.a.drillDone = true;
-    state.a.drillDefended = d.defended;
-    state.a.drillTotal = d.total;
-    state.done.a = true;
-    if (state.mode === "room" && roomConnected) {
-      sendPeer({ type: "woopCard", n: state.players[roomRole === "host" ? 0 : 1], w: state.a.wish, p: state.a.plan });
+    const round = drillRuntime.rounds[drillRuntime.idx];
+    const opt = round.opts[optIdx];
+    if (!opt) return;
+    if (opt.quality === "good") {
+      drillRuntime.goodCount += 1;
+      sfx("shield");
+    } else if (opt.quality === "bad") {
+      sfx("alert");
+    } else {
+      sfx("click");
     }
-    recordChoice(`Day 05 演練攔截 ${d.defended}/${d.total} 個阻礙`);
-    sfx("clear");
-    saveState();
+    state.week.stress = clamp(state.week.stress + opt.stress, 10, 100);
+    state.week.focus = clamp(state.week.focus + opt.focus, 10, 100);
+    drillRuntime.log.push({ tag: round.tag, quality: opt.quality, result: opt.result });
+    drillRuntime.idx += 1;
+
+    if (drillRuntime.idx >= drillRuntime.rounds.length) {
+      const total = drillRuntime.rounds.length;
+      const good = drillRuntime.goodCount;
+      const recap = drillRuntime.log;
+      stopTimers();
+      state.a.drillDone = true;
+      state.a.drillDefended = good;
+      state.a.drillTotal = total;
+      state.a.drillLog = recap;
+      state.done.a = true;
+      if (state.mode === "room" && roomConnected) {
+        sendPeer({ type: "woopCard", n: state.players[roomRole === "host" ? 0 : 1], w: state.a.wish, p: state.a.plan });
+      }
+      recordChoice(`Day 05 實戰應對：${good}/${total} 回合維持永續策略`);
+      sfx("clear");
+      saveState();
+    }
     renderAll();
   }
 
   function renderDayA(root) {
-    const structOk = checkPlanStructure(state.a.plan);
-    const canStart = state.a.wish.trim() && state.a.obstacle.trim() && state.a.plan.trim();
+    const goal = WOOP_GOALS.find(g => g.id === state.a.goalId);
+    const obsKey = state.a.obsId || "";
+    const planOpts = obsKey ? WOOP_PLANS[obsKey] : [];
+    const canStart = Boolean(state.a.wish.trim() && state.a.obstacle.trim() && state.a.plan.trim());
 
     root.innerHTML = `
       <div class="ef-plate">
         <div class="plate-head">
           <div>
             <span class="ef-eyebrow">// DAY 05 │ ACCOMPLISHMENT &amp; WOOP</span>
-            <h2>WOOP 實戰演練（A）</h2>
+            <h2>WOOP 選擇與情境演練（A）</h2>
           </div>
           <span class="ef-tag ${state.done.a ? "ef-tag-active" : ""}">${state.done.a ? "DONE" : "05 / 05"}</span>
         </div>
 
         ${!drillRuntime ? `
-          <div class="value-chips" style="margin-bottom:10px;">
-            ${WOOP_TEMPLATES.map((t, i) => `<button type="button" class="echo-chip" data-wtpl="${i}">套用：${escapeHtml(t.name)}</button>`).join("")}
-          </div>
+          <div class="scenario-box">不用打字！點選組合你本週的 <strong>WOOP 計畫</strong>，接著進 4 回合真實情境驗證它能不能扛住阻礙。</div>
+
           <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag">W</span><strong>具體願望</strong></div>
-            <input id="wWish" type="text" maxlength="70" value="${escapeHtml(state.a.wish)}" placeholder="例如：這週運動 3 次各 20 分鐘" />
+            <div class="woop-step-head"><span class="ef-tag">W</span><strong>1. 選一個本週目標</strong></div>
+            <div class="value-chips">
+              ${WOOP_GOALS.map(g => `<button type="button" class="echo-chip ${state.a.goalId === g.id ? "picked" : ""}" data-wg="${g.id}">${escapeHtml(g.label)}</button>`).join("")}
+            </div>
+            ${goal ? `<p class="muted-text" style="margin-top:6px;">預期結果 (O)：${escapeHtml(goal.outcome)}</p>` : ""}
           </div>
+
           <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag">O</span><strong>最常卡住的內在阻礙</strong></div>
-            <input id="wObs" type="text" maxlength="70" value="${escapeHtml(state.a.obstacle)}" placeholder="例如：下班太累只想躺床滑手機" />
+            <div class="woop-step-head"><span class="ef-tag">O</span><strong>2. 最常卡住你的內在阻礙</strong></div>
+            <div class="option-stack">
+              ${WOOP_OBSTACLES.map(o => `<button type="button" class="choice-card ${obsKey === o.id ? "selected" : ""}" data-wo="${o.id}"><span>${escapeHtml(o.label)}</span></button>`).join("")}
+            </div>
           </div>
-          <div class="woop-step">
-            <div class="woop-step-head"><span class="ef-tag ef-tag-active">P</span><strong>If-Then 計畫（必須含「如果…我就…」）</strong></div>
-            <input id="wPlan" type="text" maxlength="90" value="${escapeHtml(state.a.plan)}" placeholder="如果一回家想躺床，我就先換鞋去樓下走 5 分鐘。" />
-            <p class="muted-text" style="margin-top:4px;">結構檢核：${structOk ? "✓ 含明確觸發與具體行動" : "提示：請寫入「如果…我就先…」才會更好執行"}</p>
-          </div>
+
+          ${planOpts.length ? `
+            <div class="woop-step">
+              <div class="woop-step-head"><span class="ef-tag ef-tag-active">P</span><strong>3. 選一句對應的策略（比較具體行動 vs 空泛打氣）</strong></div>
+              <div class="option-stack">
+                ${planOpts.map(pl => `
+                  <button type="button" class="choice-card ${state.a.plan === pl.text ? "selected" : ""}" data-wp="${pl.id}">
+                    <span>${escapeHtml(pl.text)}</span>
+                    ${state.a.plan === pl.text ? `<span class="choice-meta">${pl.valid ? "✓ 具體可執行" : "⚠ 偏向空泛口號"}：${escapeHtml(pl.why)}</span>` : ""}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+
+          <details class="fold-note">
+            <summary>我想自己修改文字（選填，預設不用打字）</summary>
+            <div class="form-row"><label for="wWish">W 目標</label><input id="wWish" type="text" maxlength="70" value="${escapeHtml(state.a.wish)}" /></div>
+            <div class="form-row"><label for="wObs">O 阻礙</label><input id="wObs" type="text" maxlength="70" value="${escapeHtml(state.a.obstacle)}" /></div>
+            <div class="form-row"><label for="wPlan">P 計畫</label><input id="wPlan" type="text" maxlength="90" value="${escapeHtml(state.a.plan)}" /></div>
+          </details>
 
           ${state.a.drillDone ? `
             <div class="ef-notice">
-              <strong>演練完成：成功反制 ${state.a.drillDefended} / ${state.a.drillTotal} 個內在阻礙。</strong>
-              <p>${state.week.trust >= 60 ? "✓ 因 Day 03 累積了高信任，你的夥伴也在最後一刻支援了你！" : "提醒：關係信任 ≥ 60 時，夥伴會在演練中給你額外支援。"}</p>
+              <strong>情境演練完成：${state.a.drillDefended} / ${state.a.drillTotal} 回合採取永續策略。</strong>
+              ${(state.a.drillLog || []).map(l => `<p>・${escapeHtml(l.result)}</p>`).join("")}
             </div>
             ${principleHtml("a")}
           ` : ""}
 
           <div class="action-row">
-            <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="startDrillBtn" ${canStart ? "" : "disabled"}>開始 15 秒阻礙演練</button>
-            ${state.a.drillDone ? nextDayButton(4) : `<span class="muted-text">填完後用你的計畫親自擋過阻礙</span>`}
+            <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="startDrillBtn" ${canStart ? "" : "disabled"}>開始 4 回合情境演練 →</button>
+            ${state.a.drillDone ? nextDayButton(4) : `<span class="muted-text">點選完 W / O / P 即可開始演練</span>`}
           </div>
         ` : `
-          <div class="drill-arena">
+          <div class="drill-arena" style="text-align:left;">
             <div class="sub-head" style="margin-top:0;">
-              <span class="ef-eyebrow">// OBSTACLE ${drillRuntime.idx + 1} / ${drillRuntime.total}</span>
-              <strong id="drillTimer" class="ef-num">${drillRuntime.timeLeft.toFixed(0)}s</strong>
+              <span class="ef-eyebrow">${escapeHtml(drillRuntime.rounds[drillRuntime.idx].tag)}</span>
+              <span class="sub-meta">${drillRuntime.idx + 1} / ${drillRuntime.rounds.length}</span>
             </div>
-            <div class="timer-bar"><div id="drillBar" class="timer-fill" style="width:${(drillRuntime.timeLeft / 15) * 100}%"></div></div>
-            <div class="drill-threat">${escapeHtml(drillRuntime.threats[drillRuntime.idx])}</div>
-            <button type="button" class="ef-btn ef-btn-primary ef-cut-btn drill-shield" id="fireShieldBtn">
-              啟動：${escapeHtml(state.a.plan)}
-            </button>
+            <div class="drill-threat">${escapeHtml(drillRuntime.rounds[drillRuntime.idx].prompt)}</div>
+            <div class="option-stack">
+              ${drillRuntime.rounds[drillRuntime.idx].opts.map((o, oi) => `
+                <button type="button" class="choice-card" data-dopt="${oi}">
+                  <span>${escapeHtml(o.label)}</span>
+                </button>
+              `).join("")}
+            </div>
           </div>
         `}
       </div>
     `;
 
-    root.querySelectorAll("[data-wtpl]").forEach(btn => {
+    root.querySelectorAll("[data-wg]").forEach(btn => {
       btn.addEventListener("click", () => {
-        const t = WOOP_TEMPLATES[Number(btn.dataset.wtpl)];
-        state.a = { ...state.a, wish: t.wish, outcome: t.outcome, obstacle: t.obstacle, plan: t.plan, drillDone: false };
+        const g = WOOP_GOALS.find(x => x.id === btn.dataset.wg);
+        state.a.goalId = g.id;
+        state.a.wish = g.wish;
+        state.a.outcome = g.outcome;
+        state.a.drillDone = false;
         sfx("click");
+        saveState();
+        renderAll();
+      });
+    });
+
+    root.querySelectorAll("[data-wo]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const o = WOOP_OBSTACLES.find(x => x.id === btn.dataset.wo);
+        state.a.obsId = o.id;
+        state.a.obstacle = o.label;
+        state.a.plan = "";
+        state.a.drillDone = false;
+        sfx("click");
+        saveState();
+        renderAll();
+      });
+    });
+
+    root.querySelectorAll("[data-wp]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const pl = (WOOP_PLANS[state.a.obsId] || []).find(x => x.id === btn.dataset.wp);
+        if (!pl) return;
+        state.a.plan = pl.text;
+        state.a.drillDone = false;
+        sfx(pl.valid ? "good" : "click");
         saveState();
         renderAll();
       });
@@ -1494,13 +1637,8 @@
     sync("wPlan", "plan");
 
     document.getElementById("startDrillBtn")?.addEventListener("click", startDrill);
-    document.getElementById("fireShieldBtn")?.addEventListener("click", () => {
-      if (!drillRuntime) return;
-      drillRuntime.defended += 1;
-      drillRuntime.idx += 1;
-      sfx("shield");
-      if (drillRuntime.idx >= drillRuntime.total) finishDrill();
-      else renderAll();
+    root.querySelectorAll("[data-dopt]").forEach(btn => {
+      btn.addEventListener("click", () => answerDrill(Number(btn.dataset.dopt)));
     });
 
     bindNextButtons(root);
