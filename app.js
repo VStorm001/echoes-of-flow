@@ -22,28 +22,28 @@
   const PRINCIPLES = {
     p: {
       title: "Martin Seligman「三件好事」& 情緒持續性",
-      body: "不評論哪種紓壓比較高尚；研究真正區分的是「短暫感官刺激」與「可重複、具掌控感或關係支持的正向細節」。多問一句『為什麼會發生』能降低負向偏誤。",
-      try: "睡前記下 1 件具體小事，並補上它發生的具體原因。"
+      body: "不評論哪種紓壓方式比較高尚；研究真正區分的是「短暫感官刺激」與「可重複、具掌控感或關係支持的正向細節」。多問一句「為什麼會發生」，能減少大腦只盯著壞事的負向偏誤。",
+      try: "睡前記下 1 件今天具體發生的小事，並補上它發生的原因。"
     },
     e: {
       title: "Mihaly Csikszentmihalyi「心流通道」",
-      body: "挑戰遠高於能力會焦慮，遠低於能力會無聊。維持在 |挑戰−能力| ≤ 1，並把『真急件』和『假急件』分開處理，就能延長連續專注秒數。",
-      try: "下次拖延時先把第一步縮到 15 分鐘內完成，並關掉非緊急群組。"
+      body: "任務難度遠高於能力會焦慮，遠低於能力會無聊。把差距控制在 |挑戰−能力| ≤ 1，並把「真急件」與「假急件」分開處理，就能延長連續專注時間。",
+      try: "下次拖延時，先把第一步縮小成 15 分鐘內能完成的小段落，並關掉非緊急群組。"
     },
     r: {
       title: "Shelly Gable「積極建構式回應 (ACR)」",
-      body: "每種回應沒有絕對對錯，但會產生不同走向：積極建構（呼應情緒＋問細節）最能打開下一輪對話；潑冷水或轉移話題往往會讓對方提早收話。",
-      try: "對方報喜時，先問一個具體問題，暫時別急著給建議。"
+      body: "每種回應沒有絕對對錯，但會帶來不同走向：積極建構（呼應情緒＋問具體細節）最能展開下一輪對話；潑冷水或轉移話題往往會讓對方提早收話。",
+      try: "朋友或同事分享好消息時，先問一個具體細節，暫時別急著給建議。"
     },
     m: {
       title: "個人價值一致率（Values Alignment）",
-      body: "系統不替你決定什麼有意義，而是計算『你的精力實際花了幾成在你自己選的 2 個價值上』。高度消耗卻零對齊，才是多數倦怠的來源。",
-      try: "這週先在行事曆留 30 分鐘給自己選的價值，而不是等忙完再說。"
+      body: "系統不替你決定什麼有意義，而是計算「你的精力實際花了幾成在你自己選的 2 個價值上」。高度消耗卻與價值無關，才是多數倦怠的來源。",
+      try: "這週先在行事曆留 30 分鐘給自己重視的事，而不是等忙完再說。"
     },
     a: {
-      title: "Gabrielle Oettingen「WOOP 與 If-Then」",
-      body: "比起空泛打氣，事先講出內在阻礙並綁定『如果…我就先做…』，實戰面對誘惑時更容易啟動第一步。",
-      try: "把剛演練過的 If-Then 計畫存進手機備忘錄，本週試用一次。"
+      title: "Gabrielle Oettingen「WOOP 與 If-Then 計畫」",
+      body: "比起空泛打氣，事先講清楚內在阻礙並配上一句「如果…我就先做…」，遇到誘惑當下更容易直接啟動第一步。",
+      try: "把剛演練完的 If-Then 計畫存進手機備忘錄，本週實際試用一次。"
     }
   };
 
@@ -51,71 +51,71 @@
     campus: {
       id: "campus",
       name: "期末專題週",
-      day1Intro: "週一晚：專題初稿被退回修改。滑動或按鈕分類 5 則事件：左＝『短暫刺激／反芻』、右＝『可持續的正向資源』。",
+      day1Intro: "週一晚：期末專題初稿被助教退回修改。請依序將這 5 則今晚發生的事分類：左＝「短暫刺激／反芻」、右＝「可持續的正向資源」。",
       pCards: [
-        { id: "c1", text: "滑短影音 40 分鐘暫時忘記報告壓力", sustain: false, note: "短暫轉移注意，結束後壓力仍在。" },
-        { id: "c2", text: "提前 3 天送出，現在還有時間重修", sustain: true, note: "具體的時間規劃優勢，能延續掌控感。", causeBest: "自己的提前安排留出了緩衝", causeOpts: ["剛好這次助教晚看", "自己的提前安排留出了緩衝", "其實也沒什麼用"] },
-        { id: "c3", text: "腦中重複播報『這段邏輯太爛』20 分鐘", sustain: false, note: "反芻不會產出修正方案，只會拉高壓力。" },
-        { id: "c4", text: "私訊組員請他看 5 分鐘大綱，他立刻回 OK", sustain: true, note: "同時包含主動求助與真實關係支持。", causeBest: "主動開口並說清楚需要什麼幫忙", causeOpts: ["他今天剛好很閒", "主動開口並說清楚需要什麼幫忙", "下次不想再欠人情"] },
-        { id: "c5", text: "買了大杯手搖加鹹酥雞壓驚", sustain: false, note: "即時愉悅感退得快，較難建立長期情緒穩定。" }
+        { id: "c1", text: "滑短影音 40 分鐘，暫時忘記報告要重改的壓力", sustain: false, note: "短暫轉移注意力，關掉螢幕後壓力依然存在。" },
+        { id: "c2", text: "我提前 3 天交初稿，被退回後還有充足時間修改", sustain: true, note: "具體的時間規劃優勢，能延續掌控感。", causeBest: "自己的提前安排留出了緩衝", causeOpts: ["剛好這次助教晚看", "自己的提前安排留出了緩衝", "其實也沒什麼用"] },
+        { id: "c3", text: "腦中一直重播評語「這段邏輯太爛」，卡了 20 分鐘沒動筆", sustain: false, note: "反芻不會產出修正方案，只會拉高壓力。" },
+        { id: "c4", text: "私訊組員請他花 5 分鐘看報告大綱，他立刻回 OK", sustain: true, note: "同時包含主動求助與真實的關係支持。", causeBest: "主動開口並說清楚需要什麼幫忙", causeOpts: ["他今天剛好很閒", "主動開口並說清楚需要什麼幫忙", "下次不想再欠人情"] },
+        { id: "c5", text: "買了一杯大杯手搖飲料加鹹酥雞壓驚", sustain: false, note: "即時的感官愉悅退得快，較難建立長期情緒穩定。" }
       ],
       eTaskName: "專題資料重整",
       rChat: {
         from: "組員小陳",
         open: "「我把最難的那張數據圖做出來了，剛試跑簡報超順！」",
         r1: [
-          { style: "AC", label: "積極建構", text: "「太猛了吧！你卡兩天那段怎麼突然打通的？」", temp: +25, next: "「我換成比較直覺的長條疊加！欸，那你那邊的結論要不要我順便幫你對一下格式？」", alive: true },
-          { style: "PC", label: "被動建構", text: "「不錯喔，辛苦啦。」", temp: +5, next: "「嗯嗯，謝啦。那剩下你那邊 OK 了嗎？」", alive: true },
-          { style: "AD", label: "積極破壞", text: "「可是老師不是最挑字太多嗎？這張感覺會被問爆。」", temp: -30, next: "「……好吧，那你再改吧。」（對話提早結束）", alive: false },
-          { style: "PD", label: "被動破壞", text: "「讚，對了你明天午餐要吃學餐嗎？」", temp: -18, next: "「還沒決定，先去忙了。」（對話冷掉）", alive: false }
+          { style: "AC", label: "積極建構", text: "「太猛了吧！你卡兩天那段是怎麼突然打通的？」", temp: +25, next: "「我換成比較直覺的長條疊加圖！那你那邊的結論段落，要不要我順便幫你對一下格式？」", alive: true },
+          { style: "PC", label: "被動建構", text: "「不錯喔，辛苦啦。」", temp: +5, next: "「嗯嗯，謝啦。那剩下你負責的部分 OK 了嗎？」", alive: true },
+          { style: "AD", label: "積極破壞", text: "「可是老師不是最挑字太多嗎？這張感覺上台會被問爆。」", temp: -30, next: "「……好吧，那你再改吧。」（對話提早結束）", alive: false },
+          { style: "PD", label: "被動破壞", text: "「讚，對了你明天午餐要吃學餐嗎？」", temp: -18, next: "「還沒決定，我先去忙了。」（對話冷掉）", alive: false }
         ],
         r2: [
-          { style: "AC", label: "積極建構", text: "「好啊超感謝！那我們晚上對 10 分鐘，順便把你那張也排在開場重點。」", temp: +20, outcome: "對話深度拉滿，組員主動加入協助你的段落。" },
-          { style: "PC", label: "被動建構", text: "「好，晚點我再傳給你。」", temp: +5, outcome: "維持基本合作，但沒有更進一步交流。" },
-          { style: "AD", label: "積極破壞", text: "「不用啦，你先把自己的結論補完就好。」", temp: -20, outcome: "好意被擋回，組員轉回各做各的。" }
+          { style: "AC", label: "積極建構", text: "「好啊超感謝！那我們晚上花 10 分鐘順一下報告流程，把你那張圖放進開場重點。」", temp: +20, outcome: "對話深度拉滿，組員主動加入協助你的段落。" },
+          { style: "PC", label: "被動建構", text: "「好，晚點檔案我再傳給你。」", temp: +5, outcome: "維持基本合作，但沒有更進一步交流。" },
+          { style: "AD", label: "積極破壞", text: "「不用啦，你先把你自己那段的結論補完就好。」", temp: -20, outcome: "好意被擋回，組員轉回各做各的。" }
         ]
       },
       mBoundary: {
-        msg: "另一組的朋友密你：「我們這組缺人，今晚能幫我做 4 頁排版嗎？（耗 3 點精力）」",
+        msg: "另一組的朋友傳訊：「我們這組缺人，今晚能幫我們排 4 頁簡報版面嗎？（耗 3 點精力）」",
         opts: [
           { id: "accept", label: "硬接下來（精力 −3，信任 +8，壓力 +10）", energy: -3, trust: 8, stress: 10, note: "維持了友情，但擠壓到你自己真正重要的事。" },
-          { id: "negotiate", label: "協商界線：給你模板、明天自己填（精力 −1，信任 +5，壓力 +0）", energy: -1, trust: 5, stress: 0, note: "兼顧善意與自我負荷，是最可持續的界線方式。" },
-          { id: "decline", label: "直接拒絕：這週我真的排滿了（精力 +0，信任 −3，壓力 −5）", energy: 0, trust: -3, stress: -5, note: "守住時間，但短期對方可能有點失落。" }
+          { id: "negotiate", label: "協商界線：先給範本、請他明天自己套入（精力 −1，信任 +5，壓力 +0）", energy: -1, trust: 5, stress: 0, note: "兼顧善意與自我負荷，是最可持續的界線方式。" },
+          { id: "decline", label: "直接拒絕：這週我自己的進度也排滿了（精力 +0，信任 −3，壓力 −5）", energy: 0, trust: -3, stress: -5, note: "守住時間，但短期對方可能有點失落。" }
         ]
       }
     },
     work: {
       id: "work",
       name: "職場提案週",
-      day1Intro: "週一晚：客戶臨時退回提案方向。分類 5 則事件：左＝『短暫刺激／反芻』、右＝『可持續的正向資源』。",
+      day1Intro: "週一晚：客戶臨時退回提案方向。請依序將這 5 則今晚發生的事分類：左＝「短暫刺激／反芻」、右＝「可持續的正向資源」。",
       pCards: [
-        { id: "w1", text: "一直重看會議紀錄裡那句『不夠亮眼』", sustain: false, note: "重複反芻只增加焦慮，沒有產生新提案。" },
-        { id: "w2", text: "同事私訊說『上版架構其實很穩，只差開場』", sustain: true, note: "具體的同儕回饋，幫助你看清哪些部分值得保留。", causeBest: "平常有建立坦誠協作的習慣", causeOpts: ["他只是客套安慰我", "平常有建立坦誠協作的習慣", "沒什麼特別意義"] },
-        { id: "w3", text: "邊追劇邊滑網拍 1 小時麻痺腦袋", sustain: false, note: "短暫逃避感官刺激，隔天早上疲憊依然存在。" },
-        { id: "w4", text: "趁記憶清楚花 10 分鐘把客戶真正要的 2 點記下來", sustain: true, note: "把模糊挫折轉成明確需求，直接降低失控感。", causeBest: "主動把情緒轉成可處理的具體資訊", causeOpts: ["剛好今天提早散會", "主動把情緒轉成可處理的具體資訊", "只是白費工夫"] },
-        { id: "w5", text: "立刻喝兩杯冰美式硬撐到半夜亂改一通", sustain: false, note: "高強度消耗精力，容易讓隔天進入焦慮過載。" }
+        { id: "w1", text: "一直重看會議紀錄裡那句「不夠亮眼」，越看越焦慮", sustain: false, note: "重複反芻只增加焦慮，不會產生新的修改方向。" },
+        { id: "w2", text: "同事私訊回饋：「上一版簡報的架構其實很穩，只要重寫開場」", sustain: true, note: "具體的同儕回饋，幫助你看清哪些部分值得保留。", causeBest: "平常有建立坦誠協作的習慣", causeOpts: ["他只是客套安慰我", "平常有建立坦誠協作的習慣", "沒什麼特別意義"] },
+        { id: "w3", text: "邊追劇邊滑網拍 1 小時麻痺腦袋，什麼都沒想", sustain: false, note: "短暫逃避感官刺激，隔天早上疲憊依然存在。" },
+        { id: "w4", text: "趁記憶清楚花 10 分鐘記下客戶真正要改的 2 個重點", sustain: true, note: "把模糊挫折轉成明確需求，直接降低失控感。", causeBest: "主動把情緒轉成可處理的具體資訊", causeOpts: ["剛好今天提早散會", "主動把情緒轉成可處理的具體資訊", "只是白費工夫"] },
+        { id: "w5", text: "喝兩杯冰美式硬撐到半夜，邊焦躁邊把整份簡報重改", sustain: false, note: "高強度消耗精力，容易讓隔天陷入焦慮過載。" }
       ],
       eTaskName: "客戶簡報改版",
       rChat: {
         from: "同事阿琳",
-        open: "「我剛剛拿你提的數據角度去試問主管，她居然點頭說可以往這走！」",
+        open: "「我剛剛拿你提的數據切入角度去問主管，她居然點頭說可以往這個方向做！」",
         r1: [
-          { style: "AC", label: "積極建構", text: "「真的嗎！你是怎麼切入那個例子的？太強了！」", temp: +25, next: "「我就先放一張失敗成本對比！欸，這塊要不要一起署名上去報告？」", alive: true },
-          { style: "PC", label: "被動建構", text: "「讚耶，不錯喔。」", temp: +5, next: "「嗯嗯，明天開會前我再整理。」", alive: true },
+          { style: "AC", label: "積極建構", text: "「真的嗎！你是怎麼用那個例子切入的？太強了！」", temp: +25, next: "「我就先放一張失敗成本對比圖！這段簡報要不要一起掛名上去報告？」", alive: true },
+          { style: "PC", label: "被動建構", text: "「讚耶，不錯喔。」", temp: +5, next: "「嗯嗯，明天開會前我再整理一下。」", alive: true },
           { style: "AD", label: "積極破壞", text: "「她每次前面都說可以，後面還不是會全部翻盤。」", temp: -30, next: "「……也是啦，那我先不弄了。」（對話提早結束）", alive: false },
-          { style: "PD", label: "被動破壞", text: "「好喔，對了我們下午團購飲料嗎？」", temp: -18, next: "「都可以，我先回信。」（對話冷掉）", alive: false }
+          { style: "PD", label: "被動破壞", text: "「好喔，對了我們下午要團購飲料嗎？」", temp: -18, next: "「都可以，我先回信。」（對話冷掉）", alive: false }
         ],
         r2: [
-          { style: "AC", label: "積極建構", text: "「好啊！我整理數據來源，你帶故事線，這樣最有力。」", temp: +20, outcome: "成功促成實質協作，雙方對專案更有投入感。" },
+          { style: "AC", label: "積極建構", text: "「好啊！我負責整理數據來源，你帶故事線，這樣報告最有說服力。」", temp: +20, outcome: "成功促成實質協作，雙方對專案更有投入感。" },
           { style: "PC", label: "被動建構", text: "「你掛名就好啦，我沒差。」", temp: +2, outcome: "關係平穩，但錯過了共同建立成就的機會。" },
-          { style: "AD", label: "積極破壞", text: "「先別高興太早，細節還一大堆。」", temp: -20, outcome: "合作熱情下降，回到各自防備。" }
+          { style: "AD", label: "積極破壞", text: "「先別高興太早，後面要改的細節還一大堆。」", temp: -20, outcome: "合作熱情下降，回到各自防備。" }
         ]
       },
       mBoundary: {
-        msg: "別部門臨時丟來一份非你份內的表格：「明天中午前幫我補一下？（耗 3 點精力）」",
+        msg: "別部門臨時丟來一份非你份內的表格：「明天中午前幫我補一下欄位？（耗 3 點精力）」",
         opts: [
           { id: "accept", label: "硬接下來（精力 −3，信任 +8，壓力 +10）", energy: -3, trust: 8, stress: 10, note: "對方很感謝，但你晚上的核心任務會被擠壓。" },
-          { id: "negotiate", label: "協商界線：給我欄位說明、排週五處理（精力 −1，信任 +5，壓力 +0）", energy: -1, trust: 5, stress: 0, note: "保留協助意願，同時說清楚你的合理優先順序。" },
+          { id: "negotiate", label: "協商界線：請他先給欄位說明、排週五處理（精力 −1，信任 +5，壓力 +0）", energy: -1, trust: 5, stress: 0, note: "保留協助意願，同時說清楚你的合理優先順序。" },
           { id: "decline", label: "直接拒絕：這不在我本週排程內（精力 +0，信任 −3，壓力 −5）", energy: 0, trust: -3, stress: -5, note: "守住精力，但短期合作熱度可能稍微降溫。" }
         ]
       }
@@ -125,7 +125,7 @@
   const E_INTERRUPTS = [
     { src: "群組推播", msg: "「晚上要吃拉麵還是滷味？」", urgent: false },
     { src: "購物通知", msg: "「限時 2 小時！免運券快到期」", urgent: false },
-    { src: "急件確認", msg: "「明天會議提早半小時，先傳簡報！」", urgent: true },
+    { src: "急件確認", msg: "「明天會議提早半小時，先傳簡報檔！」", urgent: true },
     { src: "社群紅點", msg: "「有 3 個人讚了你的限時動態」", urgent: false }
   ];
 
@@ -138,13 +138,13 @@
   ];
 
   const M_TASKS = [
-    { id: "t1", text: "整理重點筆記，幫夥伴／新人少踩一個雷", cost: 3, values: ["contrib", "bond"] },
+    { id: "t1", text: "整理半頁重點筆記，幫夥伴／新人少踩一個雷", cost: 3, values: ["contrib", "bond"] },
     { id: "t2", text: "出席一場其實有點期待的交流聚餐", cost: 3, values: ["bond", "contrib"] },
-    { id: "t3", text: "關通知 40 分鐘，把最關鍵的段落修乾淨", cost: 3, values: ["craft", "growth"] },
-    { id: "t4", text: "不滑手機陪家人或好友專心吃一頓飯", cost: 2, values: ["bond"] },
-    { id: "t5", text: "每 5 分鐘焦慮重刷信箱和群組怕漏訊", cost: 2, values: [] },
-    { id: "t6", text: "去散步／運動 30 分鐘鬆開緊繃", cost: 2, values: ["health"] },
-    { id: "t7", text: "學 25 分鐘一直想補的新技能", cost: 2, values: ["growth", "craft"] }
+    { id: "t3", text: "關掉通知 40 分鐘，專心把報告最關鍵的段落改完成", cost: 3, values: ["craft", "growth"] },
+    { id: "t4", text: "把手機放進包包，陪家人或好友專心吃一頓飯", cost: 2, values: ["bond"] },
+    { id: "t5", text: "每 5 分鐘焦慮重刷信箱和群組，怕漏掉訊息", cost: 2, values: [] },
+    { id: "t6", text: "去散步或運動 30 分鐘，讓身體從緊繃中鬆開", cost: 2, values: ["health"] },
+    { id: "t7", text: "花 25 分鐘練習一個一直想學的新技能（英文／工具等）", cost: 2, values: ["growth", "craft"] }
   ];
 
   // ---------------------------------------------------------------------------
@@ -415,10 +415,11 @@
         if (Number.isFinite(msg.skill)) flowRuntime.skill = clamp(Math.round(msg.skill), 1, 10);
       } else if (msg.type === "flowPopup" && flowRuntime && roomRole === "guest") {
         flowRuntime.popup = {
+          id: `peer-${Date.now()}`,
           src: String(msg.src || "").slice(0, 16),
           msg: String(msg.msg || "").slice(0, 48),
           urgent: Boolean(msg.urgent),
-          ttl: 4.5
+          ttl: 5.5
         };
         sfx("alert");
         renderFlowLive();
@@ -762,12 +763,14 @@
     state.e.intOk = 0;
     state.e.intTotal = 0;
 
-    flowRuntime = {
+      flowRuntime = {
       skill: 5,
       challenge: 5,
       driftDir: 1,
       skillDriftBias: state.week.stress >= 60 ? 0.5 : 0,
       popup: null,
+      renderedPopupId: "",
+      draggingSlider: false,
       nextPopupAt: 16.5,
       intIdx: 0,
       isRoomGuest
@@ -795,8 +798,8 @@
         // 跳出干擾訊息
         if (!flowRuntime.popup && state.e.timeLeft <= flowRuntime.nextPopupAt && flowRuntime.intIdx < E_INTERRUPTS.length) {
           const tpl = E_INTERRUPTS[flowRuntime.intIdx++];
-          flowRuntime.popup = { ...tpl, ttl: 4.2 };
-          flowRuntime.nextPopupAt = state.e.timeLeft - 4.2;
+          flowRuntime.popup = { ...tpl, id: `pop-${flowRuntime.intIdx}-${Date.now()}`, ttl: 5.5 };
+          flowRuntime.nextPopupAt = state.e.timeLeft - 5.2;
           if (state.mode === "room" && roomConnected) {
             sendPeer({ type: "flowPopup", src: tpl.src, msg: tpl.msg, urgent: tpl.urgent });
           } else {
@@ -845,7 +848,7 @@
       zoneEl.parentElement.classList.toggle("in-flow", inFlow);
     }
     const slider = document.getElementById("flowLiveSlider");
-    if (slider && !flowRuntime.isRoomGuest && document.activeElement !== slider) {
+    if (slider && !flowRuntime.isRoomGuest && !flowRuntime.draggingSlider && document.activeElement !== slider) {
       slider.value = String(Math.round(flowRuntime.challenge));
     }
 
@@ -853,23 +856,31 @@
     if (popWrap) {
       const p = flowRuntime.popup;
       const canHandlePopup = !(state.mode === "room" && roomConnected && roomRole === "host");
-      if (p && canHandlePopup) {
-        popWrap.innerHTML = `
-          <div class="int-popup">
-            <div class="int-head"><span>// ${escapeHtml(p.src)}</span><span>${p.ttl.toFixed(1)}s</span></div>
-            <p>${escapeHtml(p.msg)}</p>
-            <div class="btn-pair">
-              <button type="button" class="ef-btn ef-cut-btn" id="intDeferBtn">擋掉（非急件）</button>
-              <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="intHandleBtn">接下（真急件）</button>
+      const targetId = p ? (canHandlePopup ? p.id : `wait-${p.id}`) : "";
+
+      if (flowRuntime.renderedPopupId !== targetId) {
+        flowRuntime.renderedPopupId = targetId;
+        if (p && canHandlePopup) {
+          popWrap.innerHTML = `
+            <div class="int-popup">
+              <div class="int-head"><span>// ${escapeHtml(p.src)}</span><span id="intPopupTtl">${p.ttl.toFixed(1)}s</span></div>
+              <p>${escapeHtml(p.msg)}</p>
+              <div class="btn-pair">
+                <button type="button" class="ef-btn ef-cut-btn" id="intDeferBtn">擋掉（非急件）</button>
+                <button type="button" class="ef-btn ef-btn-primary ef-cut-btn" id="intHandleBtn">接下（真急件）</button>
+              </div>
             </div>
-          </div>
-        `;
-        document.getElementById("intDeferBtn")?.addEventListener("click", () => handleFlowPopup(false));
-        document.getElementById("intHandleBtn")?.addEventListener("click", () => handleFlowPopup(true));
-      } else if (p && !canHandlePopup) {
-        popWrap.innerHTML = `<div class="ef-notice">夥伴正在處理彈出的干擾訊息…</div>`;
-      } else {
-        popWrap.innerHTML = "";
+          `;
+          document.getElementById("intDeferBtn")?.addEventListener("click", () => handleFlowPopup(false));
+          document.getElementById("intHandleBtn")?.addEventListener("click", () => handleFlowPopup(true));
+        } else if (p && !canHandlePopup) {
+          popWrap.innerHTML = `<div class="ef-notice">夥伴正在處理彈出的干擾訊息…</div>`;
+        } else {
+          popWrap.innerHTML = "";
+        }
+      } else if (p && canHandlePopup) {
+        const ttlEl = document.getElementById("intPopupTtl");
+        if (ttlEl) ttlEl.textContent = `${Math.max(0, p.ttl).toFixed(1)}s`;
       }
     }
   }
@@ -979,6 +990,9 @@
     document.getElementById("retryFlowBtn")?.addEventListener("click", () => startFlowRun(false));
     const slider = document.getElementById("flowLiveSlider");
     if (slider) {
+      slider.addEventListener("pointerdown", () => { if (flowRuntime) flowRuntime.draggingSlider = true; });
+      slider.addEventListener("pointerup", () => { if (flowRuntime) flowRuntime.draggingSlider = false; });
+      slider.addEventListener("pointercancel", () => { if (flowRuntime) flowRuntime.draggingSlider = false; });
       slider.addEventListener("input", () => {
         if (flowRuntime) flowRuntime.challenge = Number(slider.value);
       });
@@ -1357,22 +1371,22 @@
   ];
 
   const WOOP_OBSTACLES = [
-    { id: "blank", label: "一打開就覺得太大，先滑手機逃避" },
-    { id: "perfect", label: "覺得還沒準備好，一直查資料不敢開始" },
-    { id: "tired", label: "下班／下課太累，坐下就想明天再說" }
+    { id: "blank", label: "一打開電腦或書本，覺得任務份量太大，先滑手機逃避" },
+    { id: "perfect", label: "總覺得資料還沒查夠，一直不敢動筆寫第一段" },
+    { id: "tired", label: "下班或下課太累，一坐到椅子／床邊就想明天再開始" }
   ];
 
   const WOOP_PLANS = {
     blank: [
-      { id: "b_ok", text: "如果我想切去看手機，就先關分頁只寫 3 個小標題 / 熱身 5 分鐘。", valid: true, why: "具明確觸發條件與最小可啟動動作。" },
-      { id: "b_vague", text: "我明天一定要更有自制力，認真把事情做完。", valid: false, why: "這是抽象口號，遇到阻礙當下不知道第一步要做什麼。" }
+      { id: "b_ok", text: "如果我開始滑手機逃避，就先設 5 分鐘鬧鐘，只做最小的第一步（如寫 3 個小標題或換好運動鞋）。", valid: true, why: "具明確觸發條件與最小可啟動動作。" },
+      { id: "b_vague", text: "我明天一定要更有自制力，認真把整件事做完。", valid: false, why: "這是抽象口號，遇到阻礙當下不知道第一步要做什麼。" }
     ],
     perfect: [
-      { id: "p_ok", text: "如果我想再多查資料，就先設 15 分鐘做出一版 60% 的草稿。", valid: true, why: "把啟動門檻降到可交付的粗糙版本，先打破凍結。" },
+      { id: "p_ok", text: "如果我想再多查資料，就先設 15 分鐘做出一版 60% 的草稿。", valid: true, why: "把啟動門檻降到可修改的初稿，先打破卡住。" },
       { id: "p_vague", text: "我要把每個細節都準備到最好再一次開始。", valid: false, why: "完美主義門檻反而會讓開始時間無限延後。" }
     ],
     tired: [
-      { id: "t_ok", text: "如果我一回家就想躺床，就先放好鞋／翻開 1 頁，允許做 5 分鐘就停。", valid: true, why: "低阻力物理觸發，適合精力低檔的真實狀態。" },
+      { id: "t_ok", text: "如果我一回家就想躺床，就先放好運動鞋／翻開 1 頁資料，允許做 5 分鐘就停。", valid: true, why: "低阻力物理觸發，適合精力偏低的真實狀態。" },
       { id: "t_vague", text: "不管多累我都要咬牙撐滿 2 小時。", valid: false, why: "低精力硬撐容易讓隔天直接放棄整週計畫。" }
     ]
   };
@@ -1388,7 +1402,7 @@
       ? {
           kind: "support",
           tag: "// FRIEND SUPPORT",
-          prompt: "Day 03 累積了高信任！夥伴私訊你：「要不要開 20 分鐘語音，各自把開頭跑起來？」",
+          prompt: "Day 03 累積了高信任！夥伴私訊你：「要不要開 20 分鐘語音，陪彼此把今天最難的開頭做完？」",
           opts: [
             { label: "接受支援，一起開個頭（專注 +8，壓力 −4）", quality: "good", stress: -4, focus: 8, result: "善用關係支持本來就是 PERMA 的一部分，不需要什麼都自己扛。" },
             { label: "客氣婉拒：「沒關係我自己弄」（壓力 +5）", quality: "ok", stress: 5, focus: 0, result: "沒錯但錯失了現成的啟動助力。" }
@@ -1429,7 +1443,7 @@
       {
         kind: "trap",
         tag: "// ROUND 02 │ PERFECTIONISM",
-        prompt: "做到一半你冒出念頭：「現在弄起來好粗略，不如重查資料弄到完美再交／再繼續。」",
+        prompt: "做到一半突然冒出念頭：「現在這樣太粗略了，不如再查資料改到完美才繼續。」",
         opts: [
           { label: "先留一個 60% 的可修改版本，收工前再微調", quality: "good", stress: -4, focus: 8, result: "完成度優先於完美，能有效打破中途卡死。" },
           { label: "再開 12 個分頁繼續查，結果兩小時沒新增進度", quality: "bad", stress: 9, focus: -6, result: "偽裝成努力的逃避，是最耗精力的隱形拖延。" }
@@ -1439,7 +1453,7 @@
       {
         kind: "finish",
         tag: "// ROUND 04 │ SUSTAIN",
-        prompt: "已經完成今天預定的最小步驟了！現在要怎麼收尾？",
+        prompt: "今天預定的最小進度已經完成了，你決定怎麼收尾？",
         opts: [
           { label: "先停下來，寫下一句「明天打開時要做的第一步」", quality: "good", stress: -4, focus: 6, result: "這讓明天幾乎不用重新暖機，習慣最容易長久維持。" },
           { label: "趁現在有感覺，熬夜再多硬衝 2 小時", quality: "ok", stress: 10, focus: 4, result: "短期多做一點，但容易透支隔天啟動的力氣。" }
